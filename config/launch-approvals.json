@@ -6,7 +6,7 @@
   "topic_counting": true,
   "overview_formula": false,
   "jev_fallback_rule": false,
-  "eval_criteria": false,
+  "eval_criteria": true,
   "threads_public_search_demonstrated": false,
   "x_cost_understood": false,
   "reduced_source_launch": null,

@@ -1,8 +1,8 @@
 {
-  "approved": false,
-  "includes_informal_indonesian": false,
-  "relevance_max_error_rate": null,
-  "sentiment_max_error_rate": null,
-  "topic_min_exact_agreement": null,
-  "uncertain_routing_min_recall": null
+  "approved": true,
+  "includes_informal_indonesian": true,
+  "relevance_max_error_rate": 0.2,
+  "sentiment_max_error_rate": 0.25,
+  "topic_min_exact_agreement": 0.7,
+  "uncertain_routing_min_recall": 0.6
 }
