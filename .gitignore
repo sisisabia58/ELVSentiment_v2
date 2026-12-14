@@ -1,3 +1,5 @@
 # Secrets. .env.example is the only env file that may be committed.
 .env*
 !.env.example
+
+.worktrees/
