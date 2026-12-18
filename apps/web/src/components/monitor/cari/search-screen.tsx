@@ -25,6 +25,7 @@ import { AskPanel } from "./ask-panel";
 import type { MoreSourceActions } from "./more-source-control";
 import { ProgressPanel } from "./progress-panel";
 import { ResultReviewDialog } from "./result-review-dialog";
+import { rememberScroll } from "./review-scroll";
 import { ResultsList } from "./results-list";
 import { elapsedSeconds } from "./snapshot-format";
 import { useSearchPoll } from "./use-search-poll";
@@ -251,12 +252,23 @@ export function SearchDetail(props: {
   const [selectedResultId, setSelectedResultId] = useState<string | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const reviewTrigger = useRef<HTMLButtonElement>(null);
+  const reviewScroll = useRef<(() => number) | null>(null);
   const selectedResult = snapshot.results.find((result) => result.id === selectedResultId);
 
   function openReview(resultId: string, trigger: HTMLButtonElement) {
+    reviewScroll.current = rememberScroll(() => window.scrollY);
     reviewTrigger.current = trigger;
     setSelectedResultId(resultId);
     setReviewOpen(true);
+  }
+
+  function closeReview() {
+    const top = reviewScroll.current?.() ?? null;
+    setReviewOpen(false);
+    if (top === null) return;
+    requestAnimationFrame(() => {
+      window.scrollTo({ top, left: window.scrollX || 0, behavior: "instant" });
+    });
   }
   const aiEnabled = props.aiEnabled === true && !legacy;
   const initialFinal = isCariFinal({
@@ -443,7 +455,7 @@ export function SearchDetail(props: {
       {selectedResultId && selectedResult ? (
         <ResultReviewDialog
           open={reviewOpen}
-          onClose={() => setReviewOpen(false)}
+          onClose={closeReview}
           searchId={search.id}
           resultId={selectedResultId}
           result={selectedResult}
