@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cariAiProvider, cariAiUiEnabled, cariProviderMode, cariSekarangEnabled } from "./feature";
+import { cariAiProvider, cariAiUiEnabled, cariMoreEnabled, cariMorePlatformEnabled, cariProviderMode, cariSekarangEnabled } from "./feature";
 
 describe("cari sekarang feature flags", () => {
   it("enables only the explicit 1/true values", () => {
@@ -34,4 +34,15 @@ describe("cari sekarang feature flags", () => {
     expect(cariAiUiEnabled({ CARI_AI_PROVIDER: " OFF " })).toBe(false);
     expect(cariAiUiEnabled({ CARI_AI_PROVIDER: "gemini" })).toBe(true);
   });
+});
+
+it("admits Cari More only for a named platform and stays off by default", () => {
+  const on = { CARI_SEKARANG_ENABLED: "1", CARI_MORE_ENABLED: "1" };
+  expect(cariMoreEnabled({})).toBe(false);
+  expect(cariMoreEnabled(on)).toBe(true);
+  expect(cariMorePlatformEnabled("tiktok", on)).toBe(false);
+  expect(cariMorePlatformEnabled("tiktok", { ...on, CARI_MORE_PLATFORMS: "" })).toBe(false);
+  expect(cariMorePlatformEnabled("tiktok", { ...on, CARI_MORE_PLATFORMS: "tiktok" })).toBe(true);
+  expect(cariMorePlatformEnabled("threads", { ...on, CARI_MORE_PLATFORMS: "tiktok" })).toBe(false);
+  expect(cariMorePlatformEnabled("tiktok", { CARI_MORE_ENABLED: "1", CARI_MORE_PLATFORMS: "tiktok" })).toBe(false);
 });

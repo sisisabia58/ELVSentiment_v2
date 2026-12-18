@@ -30,7 +30,7 @@ beforeAll(async () => {
 
 afterAll(() => pg.close());
 
-function request(customerId = owner, platform = "tiktok", generation = 0, enabled = true, allowlist?: string) {
+function request(customerId = owner, platform = "tiktok", generation = 0, enabled = true, allowlist: string | undefined = "tiktok") {
   return requestMoreSource({
     db, customerId, searchId: search, platform, generation, dailyLimit: 20,
     env: { CARI_SEKARANG_ENABLED: "1", CARI_MORE_ENABLED: enabled ? "1" : "0", CARI_MORE_PLATFORMS: allowlist },
@@ -70,6 +70,7 @@ it("admits eligible owner requests once and exposes only the public job state", 
 
   vi.stubEnv("CARI_SEKARANG_ENABLED", "1");
   vi.stubEnv("CARI_MORE_ENABLED", "1");
+  vi.stubEnv("CARI_MORE_PLATFORMS", "tiktok");
   try {
     const expanded = await loadSearchSnapshot(db, owner, search);
     expect(expanded).toMatchObject({ hasMoreResults: true, totals: { results: 1 } });

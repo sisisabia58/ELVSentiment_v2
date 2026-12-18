@@ -1290,7 +1290,7 @@ def test_cari_more_keeps_only_new_matches_and_never_redispatches(pg16, monkeypat
 
     search_id = JOB_A
     now = datetime.now(timezone.utc)
-    env = {"CARI_MORE_ENABLED": "1"}
+    env = {"CARI_MORE_ENABLED": "1", "CARI_MORE_PLATFORMS": "tiktok"}
     route = "scrapeatlas.tiktok.keyword"
     pg16.execute("insert into customers (id, customer_id, created_at) values (%s,%s,now())", (CUSTOMER_A, CUSTOMER_A))
     pg16.execute("""

@@ -20,8 +20,10 @@ export function cariMoreEnabled(env: Env = process.env): boolean {
 }
 
 export function cariMorePlatformEnabled(platform: string, env: Env = process.env): boolean {
+  if (!cariMoreEnabled(env)) return false;
   const platforms = env.CARI_MORE_PLATFORMS;
-  return platforms === undefined || platforms.split(",").some((item) => item.trim() === platform);
+  if (!platforms?.trim()) return false;
+  return platforms.split(",").some((item) => item.trim() === platform);
 }
 
 export function cariProviderMode(env: Env = process.env): string {

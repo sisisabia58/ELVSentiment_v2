@@ -166,10 +166,12 @@ def cari_more_enabled(env: Mapping[str, Any], platform: str | None = None) -> bo
     value = env.get("CARI_MORE_ENABLED")
     if not isinstance(value, str) or value.strip().lower() not in {"1", "true"}:
         return False
-    allowlist = env.get("CARI_MORE_PLATFORMS")
-    if platform is None or not isinstance(allowlist, str):
+    if platform is None:
         return True
-    return platform in {item.strip() for item in allowlist.split(",")}
+    allowlist = env.get("CARI_MORE_PLATFORMS")
+    if not isinstance(allowlist, str) or not allowlist.strip():
+        return False
+    return platform in {item.strip() for item in allowlist.split(",") if item.strip()}
 
 
 class _Transactions:
