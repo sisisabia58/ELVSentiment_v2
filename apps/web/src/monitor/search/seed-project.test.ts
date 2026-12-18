@@ -147,9 +147,12 @@ it("keeps Cari provenance and opt-in outside worker write grants", async () => {
     has_column_privilege('worker_role', 'mentions', 'scoring_status', 'update') as status_update,
     has_column_privilege('worker_role', 'mentions', 'pantau_title', 'insert') as title_insert,
     has_column_privilege('worker_role', 'mentions', 'pantau_origin_search_id', 'insert') as origin_insert,
+    has_column_privilege('worker_role', 'mentions', 'source_provider', 'insert') as provider_insert,
+    has_column_privilege('worker_role', 'mentions', 'source_provider', 'update') as provider_update,
     has_column_privilege('worker_role', 'projects', 'pantau_filter_triage', 'update') as pilot_update`);
   expect(privileges.rows).toEqual([{
-    variant_update: true, status_update: true, title_insert: true, origin_insert: false, pilot_update: false,
+    variant_update: true, status_update: true, title_insert: true, origin_insert: false,
+    provider_insert: true, provider_update: false, pilot_update: false,
   }]);
 });
 
