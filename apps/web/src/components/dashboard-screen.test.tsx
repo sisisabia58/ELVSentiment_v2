@@ -210,6 +210,7 @@ function touchModel(): DashboardModel {
     textMatch: { candidates: 7, literal: 4, unknown: 2 },
     unknownPostedAt: 0,
     partial: false,
+    includedBucket: 7,
   };
 }
 
@@ -277,6 +278,21 @@ describe("dashboard stale range and triage labels", () => {
       />,
     );
     expect(screen.getByText("Menunggu penilaian 2")).toBeTruthy();
+  });
+
+  it("shows the included-bucket count separately from the scored count", () => {
+    const model = { ...touchModel(), includedBucket: 9 };
+    render(
+      <DashboardScreen
+        {...base}
+        brandName="Kedai Contoh"
+        projectId="p1"
+        outcome="succeeded"
+        collection={null}
+        model={model}
+      />,
+    );
+    expect(screen.getByText("9 sebutan termasuk")).toBeTruthy();
   });
 });
 

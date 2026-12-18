@@ -223,6 +223,9 @@ export function DashboardScreen(props: {
               <Panel>
                 <p className="text-[13px] font-medium text-muted-foreground">Sebutan dinilai</p>
                 <p className="mt-2 text-[32px] font-semibold leading-none tabular-nums">{included === null ? "—" : formatNumber(included)}</p>
+                {props.model ? (
+                  <p className="mt-2 text-xs text-muted-foreground">{formatNumber(props.model.includedBucket)} sebutan termasuk</p>
+                ) : null}
                 <ChangeLine change={props.model?.comparison.mentions ?? null} higherIsBetter periodLabel={`${range} hari sebelumnya`} />
               </Panel>
               <Panel>

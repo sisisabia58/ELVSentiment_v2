@@ -103,6 +103,17 @@ function complaint(): PresentedMention {
   };
 }
 
+it("shows the same included-bucket label the dashboard uses", () => {
+  const mention = {
+    ...complaint(),
+    id: "included-1",
+    bucket: "included" as const,
+    needsAttention: false,
+  };
+  render(<MentionsScreen workspace={{ ...workspace(true), mentions: [mention] }} now="2026-11-01T00:00:00.000Z" mode="sebutan" page={1} range="7" source="" query="" />);
+  expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
+});
+
 it("shows a mixed complaint and verified evidence on the attention route", () => {
   const mention = complaint();
   render(<MentionsScreen
