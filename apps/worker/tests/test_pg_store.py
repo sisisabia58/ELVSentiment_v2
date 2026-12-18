@@ -1,4 +1,5 @@
 import uuid
+from pathlib import Path
 
 import pytest
 
@@ -271,3 +272,40 @@ def test_association_status_is_literal_no_literal_or_unknown():
         )
         _sql, params = next((sql, params) for sql, params in tx.calls if "mention_keyword_associations" in sql)
         assert params[7] == expected
+
+
+def test_scheduled_provenance_is_scrapeatlas_or_absent():
+    def inserted_provider(mention):
+        tx = Tx()
+        PostgresStore(tx).write_mentions_and_cursor(
+            customer_id="customer-a",
+            project_id="project-1",
+            query_key="customer-a:project-1:geprek gembus",
+            source="threads",
+            mentions=[mention],
+            next_cursor=None,
+        )
+        sql, params = next(
+            (statement, values)
+            for statement, values in tx.calls
+            if "insert into mentions" in statement
+        )
+        assert "source_provider" in sql
+        assert "official_x" not in sql
+        assert "scrapecreators" not in sql
+        return params[-1]
+
+    scrapeatlas = {**MENTION, "source_provider": "scrapeatlas"}
+    assert inserted_provider(scrapeatlas) == "scrapeatlas"
+    assert inserted_provider({**MENTION, "source_provider": "official_x"}) is None
+    assert inserted_provider({**MENTION, "source_provider": "scrapecreators"}) is None
+    assert inserted_provider(MENTION) is None
+
+
+def test_migration_024_mentions_source_provider_is_scrapeatlas_or_null():
+    sql_path = Path(__file__).resolve().parents[2] / "web" / "src" / "db" / "sql" / "024_mention_source_provider.sql"
+    sql = sql_path.read_text(encoding="utf-8")
+    assert "add column source_provider text" in sql
+    assert "source_provider is null or source_provider = 'scrapeatlas'" in sql
+    assert "official_x" not in sql
+    assert "scrapecreators" not in sql
