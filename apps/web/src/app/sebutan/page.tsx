@@ -13,6 +13,7 @@ type Filters = {
   topik?: string;
   entitas?: string;
   kata_kunci?: string;
+  cocok_teks?: string;
 };
 
 async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
@@ -32,6 +33,7 @@ async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
       topik={filters.topik}
       entitas={filters.entitas}
       kataKunci={filters.kata_kunci}
+      cocokTeks={filters.cocok_teks}
     />
   );
 }

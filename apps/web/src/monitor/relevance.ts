@@ -25,3 +25,17 @@ export function textMatchCounts(mentions: readonly { textMatch: TextMatch }[]): 
   }
   return { candidates: mentions.length, literal, unknown };
 }
+
+export type TextMatchFilter = "" | "cocok" | "belum_pasti" | "tidak_cocok";
+
+export function parseTextMatchFilter(value: string | undefined): TextMatchFilter {
+  if (value === "cocok" || value === "belum_pasti" || value === "tidak_cocok") return value;
+  return "";
+}
+
+export function mentionMatchesTextMatchFilter(mention: { textMatch: TextMatch }, filter: TextMatchFilter): boolean {
+  if (!filter) return true;
+  if (filter === "cocok") return mention.textMatch === "literal_match";
+  if (filter === "tidak_cocok") return mention.textMatch === "no_literal_match";
+  return mention.textMatch === "unknown_text" || mention.textMatch === "legacy_unassessed";
+}

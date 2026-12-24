@@ -164,7 +164,9 @@ describe("undated mentions share one range rule", () => {
     expect(model.attentionItems.map((item) => item.id)).toContain("undated-negative");
 
     const sebutan = renderSebutan(mentions);
-    expect(screen.getByText(/Kandidat 9 · Cocok teks 7 · Belum pasti 1/)).toBeTruthy();
+    const summaryLine = () =>
+      [...document.querySelectorAll("p.tabular-nums")].find((node) => (node.textContent ?? "").includes("Cocok teks"))?.textContent ?? "";
+    expect(summaryLine()).toBe("Kandidat 9 · Cocok teks 7 · Belum pasti 1");
     sebutan.unmount();
 
     render(
@@ -181,7 +183,7 @@ describe("undated mentions share one range rule", () => {
         model={model}
       />,
     );
-    expect(screen.getByText(/Kandidat 9 · Cocok teks 7 · Belum pasti 1/)).toBeTruthy();
+    expect(summaryLine()).toBe("Kandidat 9 · Cocok teks 7 · Belum pasti 1");
     expect(screen.getByText(/3 sebutan tanpa waktu posting/i)).toBeTruthy();
     expect(screen.getByText(/waktu pengumpulan/i)).toBeTruthy();
   });
@@ -211,7 +213,9 @@ describe("undated mentions share one range rule", () => {
     expect(model.attentionItems).toEqual([]);
 
     renderSebutan(mentions);
-    expect(screen.getByText(/Kandidat 1 · Cocok teks 1 · Belum pasti 0/)).toBeTruthy();
+    const summaryLine = () =>
+      [...document.querySelectorAll("p.tabular-nums")].find((node) => (node.textContent ?? "").includes("Cocok teks"))?.textContent ?? "";
+    expect(summaryLine()).toBe("Kandidat 1 · Cocok teks 1 · Belum pasti 0");
     expect(screen.queryByText("excerpt old-undated")).toBeNull();
     cleanup();
 

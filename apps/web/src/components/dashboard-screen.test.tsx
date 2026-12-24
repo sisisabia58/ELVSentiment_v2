@@ -519,11 +519,16 @@ describe("text match summary", () => {
       <DashboardScreen
         {...base}
         brandName="QA Test Brand"
+        projectId="p1"
         model={touchModel()}
         collection={null}
       />,
     );
-    expect(screen.getByText("Kandidat 7 · Cocok teks 4 · Belum pasti 2")).toBeTruthy();
+    const summary = [...document.querySelectorAll("p.tabular-nums")].find((node) => (node.textContent ?? "").includes("Cocok teks"));
+    expect(summary?.textContent).toBe("Kandidat 7 · Cocok teks 4 · Belum pasti 2");
+    const hrefs = screen.getAllByRole("link").map((node) => node.getAttribute("href") ?? "");
+    expect(hrefs.some((href) => href.includes("/sebutan") && href.includes("cocok_teks=cocok"))).toBe(true);
+    expect(hrefs.some((href) => href.includes("cocok_teks=belum_pasti"))).toBe(true);
     expect(screen.getByText("Pencocokan teks, bukan verifikasi makna.")).toBeTruthy();
   });
 });
