@@ -34,6 +34,7 @@ export function buildRingkasanApiV1(input: {
   projectId: string;
   variantRoles?: Readonly<Record<string, KeywordRole>>;
   showTopicCounts?: boolean;
+  topicLabels?: readonly { id: string; label: string }[];
   attentionUnread?: number;
   uncertainOpen?: number;
   partial?: boolean;
@@ -47,6 +48,7 @@ export function buildRingkasanApiV1(input: {
     uncertainOpen: input.uncertainOpen ?? 0,
     partial: input.partial ?? false,
     showTopicCounts: input.showTopicCounts,
+    topicLabels: input.topicLabels,
   });
   const snapshot = buildPantauAggregateSnapshot({
     mentions: input.mentions,
@@ -59,6 +61,7 @@ export function buildRingkasanApiV1(input: {
     partial: input.partial ?? false,
     variantRoles: input.variantRoles,
     showTopicCounts: input.showTopicCounts,
+    topicLabels: input.topicLabels,
   });
   const window = rangeWindow(input.range, input.now);
   const score = dashboard.score.kind === "score" ? dashboard.score.value : null;

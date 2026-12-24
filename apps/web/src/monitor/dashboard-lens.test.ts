@@ -3,6 +3,7 @@ import { buildDashboard } from "./dashboard";
 import { dashboardFor } from "./load";
 import { presentMention, type StoredMention } from "./present";
 import type { Workspace } from "./load";
+import { buildRingkasanApiV1 } from "./ringkasan-api";
 import { lensDashboardCopy, readMonitorPolicyForLens } from "./policy";
 
 const scoring = {
@@ -136,7 +137,49 @@ describe("brand media Ringkasan topics", () => {
     } satisfies Workspace;
 
     const model = dashboardFor(workspace, "7", undefined, now);
-    expect(model.topics).toEqual([{ label: "reputasi", count: 1 }]);
+    expect(model.topics).toEqual([{ label: "Reputasi merek", count: 1 }]);
     expect(lensDashboardCopy("brand_media").topicsSubtitle).toMatch(/belum disetujui/);
+  });
+
+  it("uses lens labels for Topik teratas after rescore when owner correction still has CV topic ids", () => {
+    const policy = readMonitorPolicyForLens("brand_media");
+    const allowed = new Set(policy.topicLabels.map((topic) => topic.id));
+    const storedBm = stored();
+    storedBm.topicNouls = [{ id: "reputasi", noul: 0.9 }];
+    storedBm.correction = {
+      action: "correct",
+      relevance: "relevant",
+      sentiment: "neutral",
+      topics: ["harga"],
+    };
+    const mention = presentMention(storedBm, policy.scoring, { allowedTopicIds: allowed });
+    expect(mention.topics).toEqual(["reputasi"]);
+
+    const now = new Date("2026-11-01T12:00:00.000Z");
+    const model = buildDashboard({
+      mentions: [mention],
+      range: "7",
+      source: "all",
+      now,
+      attentionUnread: 0,
+      uncertainOpen: 0,
+      partial: false,
+      showTopicCounts: true,
+      topicLabels: policy.topicLabels,
+    });
+    expect(model.topics).toEqual([{ label: "Reputasi merek", count: 1 }]);
+
+    const api = buildRingkasanApiV1({
+      mentions: [mention],
+      range: "7",
+      source: "all",
+      now,
+      brandName: "Merek QA",
+      lens: "brand_media",
+      projectId: "p1",
+      showTopicCounts: true,
+      topicLabels: policy.topicLabels,
+    });
+    expect(api.snapshot.topics).toEqual([{ label: "Reputasi merek", count: 1 }]);
   });
 });
