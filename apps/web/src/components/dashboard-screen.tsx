@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import type { ProjectLens } from "@/domain/lens";
 import { emptyCollectionBody, SCORE_FORMULA_LABEL, scoringFailureCopy } from "@/monitor/copy";
+import { lensDashboardCopy } from "@/monitor/policy";
 import { collectionSentence, type CollectionOutcome } from "@/projects/dashboard-status";
 import type { DashboardModel } from "@/monitor/dashboard";
 import { formatNumber, formatWib } from "@/monitor/format";
@@ -59,7 +61,10 @@ export function DashboardScreen(props: {
   triageEnabled?: boolean;
   hasOlderMentions?: boolean;
   pantauNarrativeEnabled?: boolean;
+  lens?: ProjectLens;
+  shareOfCollectedMentions?: { source: string; count: number; percent: number }[];
 }) {
+  const copy = lensDashboardCopy(props.lens ?? "customer_voice");
   const stale =
     props.collection !== null &&
     (props.collection.lastSeenAt === null ||
@@ -288,9 +293,9 @@ export function DashboardScreen(props: {
                 <Panel title="Jumlah sebutan dinilai">
                   <VolumeChart points={props.model.points} />
                 </Panel>
-                <Panel title="Topik teratas" subtitle="Satu sebutan dapat memiliki lebih dari satu topik; jumlah topik dapat melebihi jumlah sebutan.">
+                <Panel title={copy.topicsTitle} subtitle={copy.topicsSubtitle || undefined}>
                   {props.model.topics.length === 0 ? (
-                    <p>Belum ada topik yang dapat ditampilkan.</p>
+                    <p>{copy.topicsEmpty}</p>
                   ) : (
                     <ul className="space-y-2">
                       {props.model.topics.map((topic) => (
@@ -304,14 +309,30 @@ export function DashboardScreen(props: {
                     </ul>
                   )}
                 </Panel>
+                <Panel title={copy.shareTitle} subtitle={copy.shareSubtitle}>
+                  {props.shareOfCollectedMentions && props.shareOfCollectedMentions.length > 0 ? (
+                    <ul className="space-y-2">
+                      {props.shareOfCollectedMentions.map((row) => (
+                        <li key={row.source} className="flex justify-between gap-3 text-sm">
+                          <span>{SOURCE_NAME[row.source as SourceId] ?? row.source}</span>
+                          <span className="tabular-nums">
+                            {formatNumber(row.count)} ({row.percent}%)
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>Belum ada pangsa sebutan dalam filter ini.</p>
+                  )}
+                </Panel>
                 <AttentionPreview items={props.model.attentionItems} projectId={projectId} range={range} />
               </div>
             ) : (
-              <Panel title="Topik teratas">
-                <p>Belum ada topik yang dapat ditampilkan.</p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Satu sebutan dapat memiliki lebih dari satu topik; jumlah topik dapat melebihi jumlah sebutan.
-                </p>
+              <Panel title={copy.topicsTitle}>
+                <p>{copy.topicsEmpty}</p>
+                {copy.topicsSubtitle ? (
+                  <p className="mt-2 text-sm text-muted-foreground">{copy.topicsSubtitle}</p>
+                ) : null}
               </Panel>
             )}
             <Panel title="Status data">

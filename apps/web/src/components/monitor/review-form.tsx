@@ -10,6 +10,7 @@ import { ISSUE_CATEGORY_LABEL, SENTIMENT_LABEL, TRIAGE_REASON_LABEL, TRIAGE_STAT
 export function ReviewForm(props: {
   mention: PresentedMention;
   topics: { id: string; label: string }[];
+  topicsEmptyHint?: string;
 }) {
   const mention = props.mention;
   const triage = mention.triage;
@@ -111,7 +112,9 @@ export function ReviewForm(props: {
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">Topik</legend>
           {props.topics.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada topik yang dapat ditampilkan.</p>
+            <p className="text-sm text-muted-foreground">
+              {props.topicsEmptyHint ?? "Belum ada topik yang dapat ditampilkan."}
+            </p>
           ) : (
             props.topics.map((topic) => (
               <label key={topic.id} className="flex min-h-11 items-center gap-2 text-sm">

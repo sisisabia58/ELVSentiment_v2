@@ -36,6 +36,8 @@ function stored(overrides: Partial<StoredMention> = {}): StoredMention {
     attentionId: null,
     attentionUnread: false,
     associationStatuses: [],
+    keywordRolesMatched: [],
+    matchedVariants: [],
     ...overrides,
   };
 }
@@ -87,5 +89,26 @@ describe("buildPantauAggregateSnapshot", () => {
     });
     expect(snapshot.topics.length).toBeLessThanOrEqual(8);
     expect(snapshotHash(snapshot)).toMatch(/^[a-f0-9]{64}$/);
+    expect(snapshot.brandShareDenominator).toBe(included.length);
+  });
+
+  it("excludes competitor-only mentions from pangsa percents", () => {
+    const now = new Date("2026-11-01T12:00:00.000Z");
+    const mentions = [
+      presentMention(stored({ id: "a", source: "threads", keywordRolesMatched: ["brand"] }), approved),
+      presentMention(stored({ id: "b", source: "instagram", keywordRolesMatched: ["competitor"] }), approved),
+      presentMention(stored({ id: "c", source: "threads", keywordRolesMatched: ["brand", "competitor"] }), approved),
+    ];
+    const snapshot = buildPantauAggregateSnapshot({
+      mentions,
+      range: "7",
+      source: "all",
+      now,
+      brandName: "Tukuliling",
+    });
+    expect(snapshot.includedBucket).toBe(3);
+    expect(snapshot.brandShareDenominator).toBe(2);
+    const threads = snapshot.shareOfCollectedMentions.find((row) => row.source === "threads");
+    expect(threads?.percent).toBe(Math.round((100 * 2) / 2));
   });
 });

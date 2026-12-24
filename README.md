@@ -13,6 +13,8 @@ npm run dev --prefix apps/web
 
 Open `http://127.0.0.1:43123`.
 
+Each project has a `projects.lens` (`customer_voice` or `brand_media`) that changes Ringkasan labels and topic lists without deleting mentions or owner corrections. Keyword variants keep `intent` (`phrase` / `hashtag`) for collection routing and add `keyword_role` (`brand`, `product`, `spokesperson`, `competitor`). Pangsa sebutan terkumpul percentages use `brandShareDenominator`, which excludes mentions matched only by competitor keywords.
+
 ## Worker
 
 ```bash

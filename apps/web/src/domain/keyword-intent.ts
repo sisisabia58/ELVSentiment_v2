@@ -1,6 +1,10 @@
+import type { KeywordRole } from "./keyword-role";
+
 export type KeywordIntent = "phrase" | "hashtag";
 
-export type Keyword = { text: string; intent: KeywordIntent };
+export type Keyword = { text: string; intent: KeywordIntent; role?: KeywordRole };
+
+export type KeywordVariant = { text: string; intent: KeywordIntent; role: KeywordRole };
 
 const ROUTE_COUNT: Record<string, Record<KeywordIntent, number>> = {
   x: { phrase: 1, hashtag: 1 },

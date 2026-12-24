@@ -42,6 +42,8 @@ export async function GET(request: Request): Promise<Response> {
         rangeValue,
         sourceValue,
         now,
+        variantRoles: workspace.keywordRoles,
+        showTopicCounts: workspace.topicLabels.length > 0,
       }),
     );
     return {

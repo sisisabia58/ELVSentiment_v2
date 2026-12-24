@@ -25,6 +25,7 @@ const snapshotA: PantauAggregateSnapshotV1 = {
   score: 40,
   totals: { positif: 4, netral: 1, negatif: 0, total: 5 },
   includedBucket: 6,
+  brandShareDenominator: 6,
   topics: [{ label: "harga", count: 2 }],
   trend: [],
   shareOfCollectedMentions: [{ source: "threads", count: 6, percent: 100 }],

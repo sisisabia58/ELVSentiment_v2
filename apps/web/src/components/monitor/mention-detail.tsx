@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LogoutForm } from "@/components/logout-form";
 import { projectHref } from "@/monitor/links";
 import type { Workspace } from "@/monitor/load";
+import { lensDashboardCopy } from "@/monitor/policy";
 import type { PresentedMention } from "@/monitor/present";
 import { EmptyState, ManualRouteTag, PageHeader, SourceMark } from "./bits";
 import { ReviewForm } from "./review-form";
@@ -35,7 +36,11 @@ export function MentionDetail(props: { workspace: Workspace; mention: PresentedM
           </p>
           {mention.manualRoute ? <div className="mt-2"><ManualRouteTag destination={mention.manualRoute.destination} /></div> : null}
           <div className="mt-5 rounded-[14px] border border-border bg-surface p-4 shadow-card lg:p-5">
-            <ReviewForm mention={mention} topics={props.workspace.topicLabels} />
+            <ReviewForm
+              mention={mention}
+              topics={props.workspace.topicLabels}
+              topicsEmptyHint={lensDashboardCopy(props.workspace.lens).topicsEmpty}
+            />
           </div>
         </div>
       )}

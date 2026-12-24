@@ -11,6 +11,7 @@ import { collectionOutcome, readProjectCollection, sourceStateSummary } from "@/
 import { readLimits } from "@/projects/schedules";
 import { redirect } from "next/navigation";
 import { pantauNarrativeUiEnabled } from "@/monitor/pantau-narrative/feature";
+import { buildPantauAggregateSnapshot } from "@/monitor/pantau-snapshot";
 import { runNowAction } from "./actions";
 
 async function DashboardBody({
@@ -59,6 +60,29 @@ async function DashboardBody({
   );
   const outcome = collectionOutcome({ hasProject: true, ...collection });
   const model = dashboardFor(workspace, filters.rentang, source || undefined, now);
+  const sourceKey =
+    source === "x" || source === "threads" || source === "instagram" || source === "tiktok" ? source : "all";
+  const aggregateSnapshot =
+    workspace.mentions.length > 0 || outcome !== "none"
+      ? buildPantauAggregateSnapshot({
+          mentions: workspace.mentions,
+          range: model.range,
+          source: sourceKey,
+          now,
+          brandName: workspace.project.name,
+          variantRoles: workspace.keywordRoles,
+          attentionUnread: model.attentionUnread,
+          uncertainOpen: model.uncertainOpen,
+          partial: workspace.sources.some(
+            (item) =>
+              !item.configured ||
+              item.state === "unavailable" ||
+              item.state === "authorization_failed" ||
+              item.state === "rate_limited",
+          ),
+          showTopicCounts: workspace.topicLabels.length > 0,
+        })
+      : null;
   const sourceState = sourceStateSummary(workspace.sources);
   const hasOlderMentions = !source && model.range !== "90" && workspace.mentions.length > 0 && model.textMatch.candidates === 0;
 
@@ -109,6 +133,8 @@ async function DashboardBody({
       triageEnabled={workspace.project.triageEnabled === true}
       hasOlderMentions={hasOlderMentions}
       pantauNarrativeEnabled={pantauNarrativeUiEnabled()}
+      lens={workspace.lens}
+      shareOfCollectedMentions={aggregateSnapshot?.shareOfCollectedMentions}
     />
   );
 }

@@ -18,7 +18,10 @@ export async function saveVariantsAction(
   projectId: string,
   variants: string[],
   deps: SessionActionDeps,
-): Promise<{ ok: true; active: string[] } | { ok: false; reason: "empty" | "duplicate" | "too_long"; value: string }> {
+): Promise<
+  | { ok: true; active: string[] }
+  | { ok: false; reason: "empty" | "duplicate" | "too_long" | "competitor_only"; value: string }
+> {
   const customerId = await customerIdFromSessionToken(deps.db, await deps.readSessionToken());
   if (!(await ownsProject(deps.db, customerId, projectId))) throw new Error("project_not_found");
   return saveActiveVariants(deps.db, customerId, projectId, variants, async () => undefined);

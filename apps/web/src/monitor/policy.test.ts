@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readMonitorPolicy } from "./policy";
+import { lensDashboardCopy, readMonitorPolicy, readMonitorPolicyForLens } from "./policy";
 
 const PROPOSED_NUMBERS = {
   relevanceExcludeMax: 0.35,
@@ -53,5 +53,27 @@ describe("readMonitorPolicy", () => {
     for (const question of topicQuestions) {
       expect(question.instructions.trim().length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("readMonitorPolicyForLens", () => {
+  it("returns eight customer-voice topics unchanged", () => {
+    const policy = readMonitorPolicyForLens("customer_voice");
+    expect(policy.topicLabels).toHaveLength(8);
+    expect(policy.topicLabels.map((label) => label.id)).toEqual(TOPIC_IDS);
+    expect(policy.topicCountingApproved).toBe(true);
+  });
+
+  it("returns empty brand-media topics pending approval", () => {
+    const policy = readMonitorPolicyForLens("brand_media");
+    expect(policy.topicLabels).toEqual([]);
+    expect(policy.topicQuestions).toEqual([]);
+    expect(policy.topicCountingApproved).toBe(false);
+  });
+
+  it("uses distinct dashboard copy for brand media topics empty state", () => {
+    const copy = lensDashboardCopy("brand_media");
+    expect(copy.topicsEmpty).toContain("menunggu persetujuan");
+    expect(lensDashboardCopy("customer_voice").topicsEmpty).not.toContain("menunggu persetujuan");
   });
 });
