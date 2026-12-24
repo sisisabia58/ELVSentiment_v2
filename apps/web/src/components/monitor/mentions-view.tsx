@@ -120,6 +120,8 @@ export function MentionsScreen(props: {
               sentiment={sentiment}
               showMixed={showMixed}
               query={props.query}
+              topik={props.topik ?? ""}
+              topicLabels={props.workspace.topicLabels}
               filtersActive={filtersActive}
             />
             {props.mode === "sebutan" ? (
@@ -142,6 +144,9 @@ export function MentionsScreen(props: {
                           sumber: props.source || undefined,
                           sentimen: sentiment || undefined,
                           q: props.query || undefined,
+                          topik: props.topik || undefined,
+                          entitas: entitas || undefined,
+                          kata_kunci: props.kataKunci || undefined,
                         })}
                         mode={props.mode}
                       />
@@ -222,17 +227,25 @@ function FilterBar(props: {
   sentiment: string;
   showMixed: boolean;
   query: string;
+  topik: string;
+  topicLabels: readonly { id: string; label: string }[];
   filtersActive: boolean;
 }) {
   const path = pathFor(props.mode);
   const sentiments: Sentiment[] = ["positive", "neutral", "negative"];
   if (props.showMixed) sentiments.push("mixed");
+  const activeTopikLabel =
+    props.topik &&
+    (props.topicLabels.find((topic) => topic.label === props.topik)?.label ??
+      props.topicLabels.find((topic) => topic.id === props.topik)?.label ??
+      props.topik);
   const href = (extra: Record<string, string | undefined>) =>
     projectHref(path, props.projectId, {
       rentang: props.rangeKey,
       sumber: props.source || undefined,
       sentimen: props.sentiment || undefined,
       q: props.query || undefined,
+      topik: props.topik || undefined,
       ...extra,
     });
   return (
@@ -243,6 +256,7 @@ function FilterBar(props: {
           <input type="hidden" name="rentang" value={props.rangeKey} />
           {props.source ? <input type="hidden" name="sumber" value={props.source} /> : null}
           {props.sentiment ? <input type="hidden" name="sentimen" value={props.sentiment} /> : null}
+          {activeTopikLabel ? <input type="hidden" name="topik" value={activeTopikLabel} /> : null}
           <input name="q" defaultValue={props.query} placeholder="Cari sebutan" aria-label="Cari sebutan" className="h-11 w-0 min-w-0 flex-1 rounded-lg border border-input-border bg-surface px-3 text-sm" />
           <button type="submit" className="h-11 shrink-0 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Cari</button>
         </form>
@@ -267,6 +281,19 @@ function FilterBar(props: {
           <FilterChip href={href({ sentimen: undefined, halaman: undefined })} current={!props.sentiment} label="Semua sentimen" />
           {sentiments.map((value) => (
             <FilterChip key={value} href={href({ sentimen: value, halaman: undefined })} current={props.sentiment === value} label={SENTIMENT_LABEL[value]} />
+          ))}
+        </div>
+      ) : null}
+      {props.mode === "sebutan" && props.topicLabels.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Topik">
+          <FilterChip href={href({ topik: undefined, halaman: undefined })} current={!props.topik} label="Semua topik" />
+          {props.topicLabels.map((topic) => (
+            <FilterChip
+              key={topic.id}
+              href={href({ topik: topic.label, halaman: undefined })}
+              current={Boolean(activeTopikLabel && activeTopikLabel === topic.label)}
+              label={topic.label}
+            />
           ))}
         </div>
       ) : null}

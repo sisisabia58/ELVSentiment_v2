@@ -118,6 +118,110 @@ it("shows the same included-bucket label the dashboard uses", () => {
   expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
 });
 
+const topicLabels = [
+  { id: "isu-produk", label: "Isu produk" },
+  { id: "reputasi", label: "Reputasi" },
+  { id: "lainnya", label: "Lainnya" },
+];
+
+function mentionWithTopic(id: string, sentiment: PresentedMention["sentiment"], topicId: string, source: PresentedMention["source"] = "threads") {
+  return {
+    ...complaint(),
+    id,
+    source,
+    sentiment,
+    originalSentiment: sentiment,
+    needsAttention: sentiment === "negative",
+    topics: [topicId],
+    excerpt: `Ulasan ${id}`,
+  };
+}
+
+it("renders topic filter chips and marks the active topik", () => {
+  const mentions = [mentionWithTopic("a", "positive", "isu-produk"), mentionWithTopic("b", "neutral", "reputasi")];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-01T00:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      topik="Isu produk"
+    />,
+  );
+  const group = screen.getByRole("group", { name: "Topik" });
+  expect(group).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Isu produk" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByRole("link", { name: "Semua topik" }).getAttribute("aria-current")).toBeNull();
+  expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
+  expect(screen.getByText(/1–1 dari 1 sebutan/)).toBeTruthy();
+});
+
+it("aligns header, match line, and footer when topic combines with source and sentiment", () => {
+  const mentions = [
+    mentionWithTopic("match", "negative", "reputasi", "instagram"),
+    mentionWithTopic("wrong-sentiment", "positive", "reputasi", "instagram"),
+    mentionWithTopic("wrong-source", "negative", "reputasi", "threads"),
+    mentionWithTopic("wrong-topic", "negative", "isu-produk", "instagram"),
+  ];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-01T00:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source="instagram"
+      sentiment="negative"
+      query=""
+      topik="Reputasi"
+    />,
+  );
+  expect(screen.getByRole("link", { name: "Reputasi" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByRole("link", { name: "Negatif" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByRole("link", { name: "Instagram" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
+  expect(screen.getByText(/1–1 dari 1 sebutan/)).toBeTruthy();
+  expect(screen.getByText(/Kandidat 1 · Cocok teks 1 · Belum pasti 0/)).toBeTruthy();
+});
+
+it("shows Hapus filter when topik is active and clearing restores the full list", () => {
+  const mentions = [
+    mentionWithTopic("a", "positive", "isu-produk"),
+    mentionWithTopic("b", "neutral", "reputasi"),
+  ];
+  const { rerender } = render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-01T00:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      topik="Reputasi"
+    />,
+  );
+  expect(screen.getByRole("link", { name: "Hapus filter" }).getAttribute("href")).toContain("/sebutan?");
+  expect(screen.getByText(/1–1 dari 1 sebutan/)).toBeTruthy();
+  rerender(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-01T00:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+    />,
+  );
+  expect(screen.getByText("2 sebutan termasuk")).toBeTruthy();
+  expect(screen.getByText(/1–2 dari 2 sebutan/)).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Hapus filter" })).toBeNull();
+});
+
 it("matches the included-bucket header to sentiment and other list filters", () => {
   const now = "2026-11-01T00:00:00.000Z";
   const mentions = (
