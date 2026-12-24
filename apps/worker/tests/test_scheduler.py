@@ -9,6 +9,8 @@ import pytest
 from sentiment_monitor.backup import describe_backup
 from sentiment_monitor.instant_search import run_instant_search_cycle
 from sentiment_monitor.limits import load_limits
+from sentiment_monitor.providers.canonical import CanonicalPost, PlatformFetch, RouteCall
+from sentiment_monitor.sources.normalization import CollectionProviderError
 from sentiment_monitor.scheduler import (
     _failure_detail,
     claim_due_jobs,
@@ -20,6 +22,7 @@ from sentiment_monitor.scheduler import (
     heartbeat_sql,
     load_active_variants,
     next_daily_run_at,
+    scheduled_fetch,
     serve,
 )
 
@@ -2940,3 +2943,63 @@ def test_serve_logs_a_safe_instant_search_cycle_failure(tmp_path, monkeypatch):
     assert any(line.startswith("instant_search_cycle_failed") for line in lines)
     assert "synthetic-key" not in "\n".join(lines)
     assert "prompt" not in "\n".join(lines)
+
+
+def _post(platform: str, route: str, provider: str = "scrapeatlas") -> CanonicalPost:
+    return CanonicalPost(
+        platform=platform,
+        external_id="post-1",
+        text="Tukuliling dingin",
+        title=None,
+        author_name=None,
+        author_handle="pelanggan",
+        url=f"https://example.invalid/{platform}/post-1",
+        published_at="2026-11-01T00:00:00Z",
+        thumbnail_url=None,
+        views=None,
+        likes=1,
+        replies=0,
+        shares=None,
+        top_replies=(),
+        hashtags=(),
+        source_provider=provider,
+        routes=(route,),
+        raw_ref=f"{provider}:{platform}:post-1",
+        collected_at="2026-11-01T00:00:00Z",
+    )
+
+
+@pytest.mark.parametrize(
+    ("platform", "route"),
+    [
+        ("threads", "scrapeatlas.threads.recent"),
+        ("tiktok", "scrapeatlas.tiktok.keyword"),
+        ("instagram", "scrapeatlas.instagram.posts"),
+        ("x", "scrapeatlas.twitter.posts"),
+    ],
+)
+def test_scheduled_fetch_records_scrapeatlas_provenance_and_credits(monkeypatch, platform, route):
+    def fake_fetch(fetched_platform, variant, settings, *, env, collected_at, date_window_days, opener):
+        assert fetched_platform == platform
+        assert env["CARI_PROVIDER_MODE"] == "live"
+        assert "fixture" not in env.values()
+        call = RouteCall("scrapeatlas", platform, route, "success", 200, 2)
+        return PlatformFetch(platform, "scrapeatlas", [_post(platform, route)], [call], "answered", "ok")
+
+    monkeypatch.setattr("sentiment_monitor.scheduler.fetch_platform", fake_fetch)
+    result = scheduled_fetch(platform, "tukuliling", api_key="test-key")
+    assert result["mentions"][0]["source_provider"] == "scrapeatlas"
+    assert result["mentions"][0]["route_ids"] == (route,)
+    assert result["credits_charged"] == 2
+
+
+def test_scheduled_fetch_refuses_a_non_scrapeatlas_post(monkeypatch):
+    def fake_fetch(*_args, **_kwargs):
+        call = RouteCall("official_x", "x", "official_x.search", "success", 200, 1)
+        post = _post("x", "official_x.search", "official_x")
+        return PlatformFetch("x", "official_x", [post], [call], "answered", "ok")
+
+    monkeypatch.setattr("sentiment_monitor.scheduler.fetch_platform", fake_fetch)
+    with pytest.raises(CollectionProviderError) as caught:
+        scheduled_fetch("x", "tukuliling", api_key="test-key")
+    assert caught.value.code == "unsupported_provider"

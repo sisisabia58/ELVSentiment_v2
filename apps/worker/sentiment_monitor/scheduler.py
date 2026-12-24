@@ -1084,12 +1084,31 @@ def scheduled_fetch(platform, variant, *, api_key=None, collected_at=None, opene
             result.safe_detail,
             http_status=status, credits_charged=call.credits_charged if call else None, route_events=events,
         )
-    mentions = [{
-        "external_id": post.external_id, "excerpt": post.text, "url": post.url,
-        "author": post.author_handle or post.author_name, "posted_at": post.published_at,
-        "variant": variant, "route_ids": post.routes, "intent": getattr(variant, "intent", "phrase"),
-        "title": post.title, "hashtags": post.hashtags,
-    } for post in result.posts]
+    mentions = []
+    for post in result.posts:
+        routes = tuple(post.routes)
+        if post.source_provider != "scrapeatlas" or not routes or any(
+            not route.startswith("scrapeatlas.") for route in routes
+        ):
+            raise CollectionProviderError(
+                "unsupported_provider",
+                http_status=call.http_status if call else None,
+                credits_charged=call.credits_charged if call else None,
+                route_events=events,
+            )
+        mentions.append({
+            "external_id": post.external_id,
+            "excerpt": post.text,
+            "url": post.url,
+            "author": post.author_handle or post.author_name,
+            "posted_at": post.published_at,
+            "variant": variant,
+            "route_ids": routes,
+            "intent": getattr(variant, "intent", "phrase"),
+            "title": post.title,
+            "hashtags": post.hashtags,
+            "source_provider": "scrapeatlas",
+        })
     # Poll a fresh relevance page. A page token is scoped to its search, not a high-water mark.
     return {"mentions": mentions, "next_cursor": None, "route_events": events,
             "credits_charged": call.credits_charged, "http_status": call.http_status}

@@ -4,6 +4,7 @@ import type { SourceId } from "./policy";
 import type { LegacySentiment, PresentedMention } from "./present";
 import { jakartaDate, mentionInWindow, rangeWindow, type RangeKey, type RangeWindow } from "./range";
 import { textMatchCounts, type TextMatchCounts } from "./relevance";
+import { includedBucketMentions } from "./window-counts";
 
 export type SourceKey = "all" | SourceId;
 
@@ -41,6 +42,7 @@ export type DashboardModel = {
   textMatch: TextMatchCounts;
   unknownPostedAt: number;
   mixedInRange?: number;
+  includedBucket: number;
   partial: boolean;
 };
 
@@ -182,6 +184,7 @@ export function buildDashboard(input: {
     textMatch,
     unknownPostedAt,
     mixedInRange: current.filter((mention) => mention.bucket === "included" && mention.sentiment === "mixed").length,
+    includedBucket: includedBucketMentions(input.mentions, window.start, window.end, input.source).length,
     partial: input.partial,
   };
 }

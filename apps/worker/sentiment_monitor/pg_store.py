@@ -48,6 +48,10 @@ def _first_id(result):
     return _row_value(_first_row(result), "id", 0)
 
 
+def scheduled_source_provider(value: object) -> str | None:
+    return "scrapeatlas" if value == "scrapeatlas" else None
+
+
 class PostgresStore:
     def __init__(self, conn):
         self._conn = conn
@@ -134,9 +138,9 @@ class PostgresStore:
                         insert into mentions (
                           id, customer_id, project_id, source, external_id, excerpt, url, author,
                           posted_at, collected_at, matched_variants, scoring_status,
-                          pantau_title, pantau_hashtags
+                          pantau_title, pantau_hashtags, source_provider
                         ) values (
-                          gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, %s, now(), %s, 'pending', %s, %s
+                          gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, %s, now(), %s, 'pending', %s, %s, %s
                         )
                         on conflict (customer_id, project_id, source, external_id) do nothing
                         returning id
@@ -153,6 +157,7 @@ class PostgresStore:
                             [mention["variant"]],
                             mention.get("title"),
                             list(mention.get("hashtags") or ()),
+                            scheduled_source_provider(mention.get("source_provider")),
                         ),
                     )
                     saved += _returned_rows(inserted)

@@ -373,7 +373,7 @@ describe("SearchDetail", () => {
   });
 
   it("keeps partial results hidden until polling returns a final search", async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ["setTimeout", "setInterval", "Date"] });
     try {
       const initial = snapshot({
         results: [post(), post({ id: "r2", platform: "reddit", text: "unggahan Reddit" })],
@@ -392,6 +392,7 @@ describe("SearchDetail", () => {
       expect(screen.getByText(initial.results[0].text)).toBeTruthy();
       expect(fetchSnapshot).toHaveBeenCalled();
     } finally {
+      cleanup();
       vi.useRealTimers();
     }
   });
@@ -813,4 +814,32 @@ it("reviews a paged result and returns focus to its card without resetting the f
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText("Balasan tersimpan 4").closest("article")).toBe(card);
   expect(screen.getByRole("button", { name: "TikTok 2" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+it("restores the page scroll when Tinjau closes", async () => {
+  vi.useRealTimers();
+  const rafCallbacks: FrameRequestCallback[] = [];
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+    rafCallbacks.push(callback);
+    return rafCallbacks.length;
+  });
+  try {
+    Object.defineProperty(window, "scrollY", { configurable: true, value: 640 });
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo;
+    const initial = finishedSnapshot();
+    initial.results = [post({ platform: "threads", externalId: "th-1" })];
+    vi.mocked(readCariReviewAction).mockResolvedValue({
+      ok: true, evidence: initial.results[0], mentionId: null, triage: null, route: { destination: null, revision: null },
+    });
+    render(<SearchDetail initialSnapshot={initial} reviewEnabled reviewProjectId="active" reviewProjectName="Kedai Contoh" />);
+    fireEvent.click(screen.getByRole("button", { name: "Tinjau" }));
+    const dialog = screen.getByRole("dialog", { name: "Tinjau unggahan" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    for (const callback of rafCallbacks) callback(0);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 640, left: 0, behavior: "instant" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

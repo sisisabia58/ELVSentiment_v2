@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LogoutForm } from "@/components/logout-form";
-import { formatRelative, formatWib, formatWibClock } from "@/monitor/format";
+import { formatNumber, formatRelative, formatWib, formatWibClock } from "@/monitor/format";
+import { includedBucketMentions } from "@/monitor/window-counts";
 import { projectHref } from "@/monitor/links";
 import { selectedSourcesReady, type Workspace } from "@/monitor/load";
 import type { PresentedMention, Sentiment } from "@/monitor/present";
@@ -29,6 +30,7 @@ export function MentionsScreen(props: {
   const projectId = props.workspace.project?.id ?? null;
   const rangeKey = parseRangeKey(props.range);
   const window = rangeWindow(rangeKey, new Date(props.now));
+  const includedBucket = includedBucketMentions(props.workspace.mentions, window.start, window.end, props.source).length;
   const showMixed = props.workspace.mentions.some((mention) => mention.sentiment === "mixed");
   const sentiment = props.sentiment === "positive" || props.sentiment === "neutral" || props.sentiment === "negative" || (showMixed && props.sentiment === "mixed") ? props.sentiment : "";
   const rows = rowsFor(props.workspace, props.mode, props.source, sentiment, window.start, window.end);
@@ -98,6 +100,9 @@ export function MentionsScreen(props: {
               query={props.query}
               filtersActive={filtersActive}
             />
+            {props.mode === "sebutan" ? (
+              <p className="text-xs text-muted-foreground">{formatNumber(includedBucket)} sebutan termasuk</p>
+            ) : null}
             {slice.length === 0 ? (
               <EmptyState title={emptyCopy.title} body={emptyCopy.body} />
             ) : (
