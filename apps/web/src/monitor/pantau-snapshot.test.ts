@@ -47,10 +47,19 @@ describe("buildPantauAggregateSnapshot", () => {
   it("matches buildDashboard totals and computes share of collected mentions", () => {
     const now = new Date("2026-11-01T12:00:00.000Z");
     const mentions = [
-      presentMention(stored({ id: "a", source: "threads" }), approved),
-      presentMention(stored({ id: "b", source: "threads", sentiment: "neutral" }), approved),
-      presentMention(stored({ id: "c", source: "instagram", sentiment: "negative" }), approved),
-      presentMention(stored({ id: "d", source: "x", postedAt: "2026-10-01T00:00:00.000Z" }), approved),
+      presentMention(stored({ id: "a", source: "threads", excerpt: "Sebutan threads pertama" }), approved),
+      presentMention(
+        stored({ id: "b", source: "threads", excerpt: "Sebutan threads kedua", sentiment: "neutral" }),
+        approved,
+      ),
+      presentMention(
+        stored({ id: "c", source: "instagram", excerpt: "Sebutan instagram", sentiment: "negative" }),
+        approved,
+      ),
+      presentMention(
+        stored({ id: "d", source: "x", excerpt: "Sebutan x lama", postedAt: "2026-10-01T00:00:00.000Z" }),
+        approved,
+      ),
     ];
     const dashboard = buildDashboard({
       mentions,
@@ -96,9 +105,28 @@ describe("buildPantauAggregateSnapshot", () => {
   it("excludes competitor-only mentions from pangsa percents", () => {
     const now = new Date("2026-11-01T12:00:00.000Z");
     const mentions = [
-      presentMention(stored({ id: "a", source: "threads", keywordRolesMatched: ["brand"] }), approved),
-      presentMention(stored({ id: "b", source: "instagram", keywordRolesMatched: ["competitor"] }), approved),
-      presentMention(stored({ id: "c", source: "threads", keywordRolesMatched: ["brand", "competitor"] }), approved),
+      presentMention(
+        stored({ id: "a", source: "threads", excerpt: "Pangsa merek threads", keywordRolesMatched: ["brand"] }),
+        approved,
+      ),
+      presentMention(
+        stored({
+          id: "b",
+          source: "instagram",
+          excerpt: "Pangsa kompetitor instagram",
+          keywordRolesMatched: ["competitor"],
+        }),
+        approved,
+      ),
+      presentMention(
+        stored({
+          id: "c",
+          source: "threads",
+          excerpt: "Pangsa campuran threads",
+          keywordRolesMatched: ["brand", "competitor"],
+        }),
+        approved,
+      ),
     ];
     const snapshot = buildPantauAggregateSnapshot({
       mentions,

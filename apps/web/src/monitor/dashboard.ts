@@ -4,6 +4,7 @@ import type { SourceId } from "./policy";
 import type { LegacySentiment, PresentedMention } from "./present";
 import { jakartaDate, mentionInWindow, rangeWindow, type RangeKey, type RangeWindow } from "./range";
 import { textMatchCounts, type TextMatchCounts } from "./relevance";
+import { dedupeStoryMentions } from "./story-dedupe";
 import { includedBucketMentions } from "./window-counts";
 
 export type SourceKey = "all" | SourceId;
@@ -98,9 +99,10 @@ export function buildDashboard(input: {
   const textMatch = textMatchCounts(current);
   const unknownPostedAt = current.filter((mention) => mention.postedAt === null).length;
   const previous = includedIn(input.mentions, window.previousStart, window.start, input.source);
-  const currentIncluded = current.filter(isCounted);
-  const totals = counts(currentIncluded);
-  const previousTotals = counts(previous);
+  const currentCounted = dedupeStoryMentions(current.filter(isCounted));
+  const totals = counts(currentCounted);
+  const previousCounted = dedupeStoryMentions(previous.filter(isCounted));
+  const previousTotals = counts(previousCounted);
   const currentScore = scoreOf(totals);
   const previousScore = scoreOf(previousTotals);
   const score =
@@ -120,7 +122,7 @@ export function buildDashboard(input: {
   const points: ChartPoint[] = window.days.map((date) => {
     const rows = byDay.get(date) ?? [];
     const attention = rows.filter((mention) => mention.needsAttention).length;
-    const dayTotals = counts(rows);
+    const dayTotals = counts(dedupeStoryMentions(rows.filter(isCounted)));
     if (dayTotals.total === 0) {
       return {
         date,
@@ -147,7 +149,7 @@ export function buildDashboard(input: {
 
   const topicCounts = new Map<string, number>();
   if (input.showTopicCounts !== false) {
-    for (const mention of currentIncluded) {
+    for (const mention of currentCounted) {
       for (const topic of mention.topics) topicCounts.set(topic, (topicCounts.get(topic) ?? 0) + 1);
     }
   }

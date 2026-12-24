@@ -1,4 +1,4 @@
-"""Cross-outlet news story clustering for scheduled Google News mentions."""
+"""Cross-outlet story clustering for scheduled Pantau sources (title/excerpt identity)."""
 
 from __future__ import annotations
 
