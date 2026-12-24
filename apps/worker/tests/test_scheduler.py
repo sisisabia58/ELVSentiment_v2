@@ -487,6 +487,64 @@ def test_log_redacts_scrapecreators_api_key() -> None:
     assert "[REDACTED]" in line
 
 
+def test_serve_collects_youtube_after_instagram_without_aborting_the_job(tmp_path):
+    """Regression: reserve_scheduled_call must accept platform=youtube (see migration 031)."""
+    world = LoopWorld(jobs=[_due_job()], variants=["geprek gembus"], cursor=None)
+    world.sources = ["threads", "instagram", "youtube"]
+    fetched = []
+    lines = []
+
+    def stop(_seconds):
+        raise SystemExit
+
+    def fetch_threads(variant):
+        fetched.append(("threads", variant))
+        return [{"external_id": "t1", "excerpt": "t", "url": "https://threads.com/t1", "author": "a",
+                 "posted_at": "2026-11-01T00:00:00Z", "variant": variant}], None
+
+    def fetch_instagram(variant):
+        fetched.append(("instagram", variant))
+        return [{"external_id": "ig1", "excerpt": "ig", "url": "https://instagram.com/p/ig1", "author": "b",
+                 "posted_at": "2026-11-01T00:00:00Z", "variant": variant}], None
+
+    def fetch_youtube(variant):
+        fetched.append(("youtube", variant))
+        return [{"external_id": "yt1", "excerpt": "yt", "url": "https://youtube.com/watch?v=yt1", "author": "c",
+                 "posted_at": "2026-11-01T00:00:00Z", "variant": variant, "title": "Contoh video"}], None
+
+    limits = load_limits(Path("config/limits.json"), {})
+    with pytest.raises(SystemExit):
+        serve(
+            world.connect,
+            stop,
+            limits,
+            "worker-1",
+            _policy_root(tmp_path, True),
+            lambda *_args, **_kwargs: ([], None),
+            fetch_threads,
+            log=lines.append,
+            fetch_instagram=fetch_instagram,
+            fetch_youtube=fetch_youtube,
+        )
+
+    assert fetched == [
+        ("threads", "geprek gembus"),
+        ("instagram", "geprek gembus"),
+        ("youtube", "geprek gembus"),
+    ]
+    assert not any("Exception other" in line for line in lines)
+    youtube_reservations = [
+        params[2]
+        for sql, params in world.calls
+        if "insert into scheduled_provider_calls" in sql.lower() and params and params[2] == "youtube"
+    ]
+    assert youtube_reservations == ["youtube"]
+    assert any(
+        line.startswith("source_collection") and "source=youtube" in line and "outcome=success" in line
+        for line in lines
+    )
+
+
 def test_serve_collects_threads_instagram_and_tiktok_with_one_reservation_per_platform(tmp_path):
     world = LoopWorld(jobs=[_due_job()], variants=["geprek gembus"], cursor=None)
     world.sources = ["threads", "instagram", "tiktok"]
