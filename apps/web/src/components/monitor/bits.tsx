@@ -156,6 +156,28 @@ export function ScoreValue(props: { value: number | null }) {
   return <span className="text-[32px] font-semibold leading-none tracking-tight tabular-nums text-foreground">{formatSigned(props.value)}</span>;
 }
 
+export function NegativeTriggerPhrases(props: { phrases?: string[]; compact?: boolean }) {
+  const phrases = props.phrases ?? [];
+  if (phrases.length === 0) return null;
+  return (
+    <div className={props.compact ? "mt-1.5" : "mt-3"}>
+      <p className="text-xs font-medium text-muted-foreground">{NEGATIVE_TRIGGER_LABEL}</p>
+      <ul className={cn("mt-1 flex flex-wrap gap-1.5", !props.compact && "mt-2")}>
+        {phrases.map((phrase) => (
+          <li
+            key={phrase}
+            className="rounded-full bg-negatif-bg px-2 py-0.5 text-xs font-medium text-negatif"
+          >
+            {phrase}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const NEGATIVE_TRIGGER_LABEL = "Frasa pemicu";
+
 export function SentimentTag(props: { sentiment: "positive" | "neutral" | "negative" | "mixed" | null }) {
   if (!props.sentiment) return null;
   const map = {

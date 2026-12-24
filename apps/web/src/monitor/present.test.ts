@@ -11,6 +11,7 @@ const row: StoredMention = {
   keywordRolesMatched: [],
   matchedVariants: [],
   storyOutletCount: 1,
+  negativeTriggerPhrases: [],
   triage: { status: "pending", judgment: null },
 };
 const routedAt = "2026-11-26T00:00:00Z";

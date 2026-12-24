@@ -12,6 +12,7 @@ import {
 import type { ReviewDestination } from "./search/review-result";
 import { initialsFrom } from "./format";
 import type { SourceId } from "./policy";
+import { resolveNegativeTriggerPhrases, triageExcerptOf } from "./negative-trigger-phrases";
 import { textMatchOf, type TextMatch } from "./relevance";
 
 export type LegacySentiment = "positive" | "neutral" | "negative";
@@ -90,6 +91,7 @@ export type StoredMention = {
   matchedVariants: string[];
   storyOutletCount: number;
   storyClusterKey?: string | null;
+  negativeTriggerPhrases: string[];
   triage?: { status: TriageStatus; judgment: TriageJudgment | null };
 };
 
@@ -129,8 +131,24 @@ export type PresentedMention = {
   matchedVariants: string[];
   storyOutletCount: number;
   storyClusterKey: string | null;
+  negativeTriggerPhrases: string[];
   triage?: Triage;
 };
+
+function withTriggerPhrases<T extends { sentiment: Sentiment | null }>(
+  row: StoredMention,
+  base: T,
+  triageJudgment: TriageJudgment | null | undefined,
+): T & { negativeTriggerPhrases: string[] } {
+  return {
+    ...base,
+    negativeTriggerPhrases: resolveNegativeTriggerPhrases({
+      sentiment: base.sentiment,
+      stored: row.negativeTriggerPhrases,
+      triageVerifiedExcerpt: triageExcerptOf(triageJudgment),
+    }),
+  };
+}
 
 function asJudgment(row: StoredMention): ParsedJudgment | null {
   if (
@@ -234,7 +252,7 @@ export function presentMention(
     const textMatch = result?.relevanceTier === "insufficient_text" ? "unknown_text"
       : result?.relevanceTier === "literal_match" ? "literal_match"
         : result ? "no_literal_match" : row.associationStatuses.length ? base.textMatch : "unknown_text";
-    return {
+    return withTriggerPhrases(row, {
       ...base,
       manualRoute,
       textMatch,
@@ -252,11 +270,11 @@ export function presentMention(
       attentionUnread: needsAttention && row.readAt === null,
       scoringStatus: automaticBucket === "pending" ? status === "processing" ? "scoring" : "pending" : automaticBucket === "failed" ? "failed" : "succeeded",
       triage: { ...result, status: status === "completed" && !result ? "failed" : status },
-    };
+    }, result);
   }
 
   if (row.scoringStatus === "pending" || row.scoringStatus === "scoring") {
-    return {
+    return withTriggerPhrases(row, {
       ...base,
       bucket: "pending",
       sentiment: null,
@@ -267,12 +285,12 @@ export function presentMention(
       uncertainFields: [],
       needsAttention: false,
       attentionUnread: false,
-    };
+    }, null);
   }
 
   if (row.scoringStatus === "failed" && !row.correction) {
     const failed = displayOf(failedScoring(), null);
-    return {
+    return withTriggerPhrases(row, {
       ...base,
       bucket: "failed",
       sentiment: failed.sentiment,
@@ -283,7 +301,7 @@ export function presentMention(
       uncertainFields: [],
       needsAttention: false,
       attentionUnread: false,
-    };
+    }, null);
   }
 
   const judgment = asJudgment(row);
@@ -315,7 +333,7 @@ export function presentMention(
     ).eligible;
   const ownerNegative = row.correction?.relevance === "relevant" && row.correction.sentiment === "negative";
   const needsAttention = bucket === "included" && (ownerNegative || autoAttention);
-  return {
+  return withTriggerPhrases(row, {
     ...base,
     bucket,
     sentiment: display.sentiment,
@@ -331,7 +349,7 @@ export function presentMention(
     uncertainFields,
     needsAttention,
     attentionUnread: needsAttention && (row.attentionId === null || row.attentionUnread) && row.readAt === null,
-  };
+  }, null);
 }
 
 export const UNCERTAIN_LABEL: Record<UncertainField, string> = {

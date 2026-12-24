@@ -46,6 +46,7 @@ function negativeMention(id: string, day: string): PresentedMention {
     keywordRolesMatched: ["brand"],
     matchedVariants: ["kopi"],
     storyOutletCount: 1,
+    negativeTriggerPhrases: [],
   };
 }
 

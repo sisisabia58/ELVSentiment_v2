@@ -6,6 +6,7 @@ import { markReadAction, saveReviewAction } from "@/app/sebutan/actions";
 import { formatPercent, formatWib } from "@/monitor/format";
 import type { PresentedMention, Sentiment } from "@/monitor/present";
 import { ISSUE_CATEGORY_LABEL, SENTIMENT_LABEL, TRIAGE_REASON_LABEL, TRIAGE_STATUS_LABEL, UNCERTAIN_LABEL } from "@/monitor/present";
+import { NegativeTriggerPhrases } from "./bits";
 
 export function ReviewForm(props: {
   mention: PresentedMention;
@@ -62,6 +63,7 @@ export function ReviewForm(props: {
       }}
     >
       <p className="text-sm leading-6 text-foreground">{mention.excerpt}</p>
+      <NegativeTriggerPhrases phrases={mention.negativeTriggerPhrases} />
       {triage ? (
         <div className="space-y-2 rounded-lg bg-surface-subtle p-3 text-sm">
           {mention.corrected || mention.confirmed ? (

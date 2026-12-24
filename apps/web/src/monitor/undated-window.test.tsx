@@ -70,6 +70,8 @@ function mention(
     textMatch: overrides.textMatch ?? "literal_match",
     keywordRolesMatched: [],
     matchedVariants: [],
+    storyOutletCount: 1,
+    negativeTriggerPhrases: [],
   };
 }
 

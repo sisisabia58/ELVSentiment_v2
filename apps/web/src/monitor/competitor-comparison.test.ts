@@ -45,6 +45,7 @@ function mention(
     keywordRolesMatched: roles,
     matchedVariants: variants,
     storyOutletCount: 1,
+    negativeTriggerPhrases: [],
   };
 }
 
