@@ -13,6 +13,7 @@ import { ChangeLine, EmptyState, PageHeader, Panel, ScoreValue, SentimentTag, So
 import { CompositionChart, TrendChart, VolumeChart } from "./monitor/charts";
 import { RunButton } from "./monitor/run-button";
 import { WorkspaceShell } from "./monitor/shell";
+import { PantauNarrativePanel } from "./monitor/pantau-narrative-panel";
 import { TextMatchSummary } from "./monitor/text-match-summary";
 
 function sourceStateText(state: string): string {
@@ -57,6 +58,7 @@ export function DashboardScreen(props: {
   sources?: SourceId[];
   triageEnabled?: boolean;
   hasOlderMentions?: boolean;
+  pantauNarrativeEnabled?: boolean;
 }) {
   const stale =
     props.collection !== null &&
@@ -195,6 +197,14 @@ export function DashboardScreen(props: {
                 title="Belum ada data."
                 body={emptyCollectionBody(runAvailable)}
                 note="Akses sumber dikelola oleh kami. Anda tidak perlu menghubungkan akun."
+              />
+            ) : null}
+            {projectId && props.pantauNarrativeEnabled ? (
+              <PantauNarrativePanel
+                projectId={projectId}
+                range={range}
+                source={props.source}
+                enabled={props.pantauNarrativeEnabled}
               />
             ) : null}
             <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4 lg:gap-5">
