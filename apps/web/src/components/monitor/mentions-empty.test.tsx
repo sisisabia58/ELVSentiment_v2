@@ -11,6 +11,11 @@ vi.mock("next/navigation", () => ({
 
 afterEach(cleanup);
 
+function textMatchSummaryLine() {
+  const line = [...document.querySelectorAll("p.tabular-nums")].find((node) => (node.textContent ?? "").includes("Cocok teks"));
+  return line?.textContent ?? "";
+}
+
 function workspace(configured: boolean): Workspace {
   return {
     email: "rina@pakgembus.example",
@@ -290,7 +295,7 @@ it("aligns header, match line, and footer when topic combines with source and se
   expect(screen.getByRole("link", { name: "Instagram" }).getAttribute("aria-current")).toBe("true");
   expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
   expect(screen.getByText(/1–1 dari 1 sebutan/)).toBeTruthy();
-  expect(screen.getByText(/Kandidat 1 · Cocok teks 1 · Belum pasti 0/)).toBeTruthy();
+  expect(textMatchSummaryLine()).toBe("Kandidat 1 · Cocok teks 1 · Belum pasti 0");
 });
 
 it("shows Hapus filter when topik is active and clearing restores the full list", () => {
@@ -328,6 +333,142 @@ it("shows Hapus filter when topik is active and clearing restores the full list"
   expect(screen.queryByRole("link", { name: "Hapus filter" })).toBeNull();
 });
 
+function mentionWithTextMatch(
+  id: string,
+  textMatch: PresentedMention["textMatch"],
+  overrides: Partial<PresentedMention> = {},
+): PresentedMention {
+  return {
+    ...mentionWithTopic(id, "neutral", "isu-produk"),
+    textMatch,
+    ...overrides,
+  };
+}
+
+it("filters Sebutan by cocok_teks belum_pasti and aligns summary with footer", () => {
+  const mentions = [
+    mentionWithTextMatch("literal", "literal_match"),
+    mentionWithTextMatch("legacy", "legacy_unassessed"),
+    mentionWithTextMatch("unknown", "unknown_text"),
+    mentionWithTextMatch("tidak", "no_literal_match"),
+  ];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-01T00:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      cocokTeks="belum_pasti"
+    />,
+  );
+  expect(screen.getByRole("link", { name: "Belum pasti" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByText("2 sebutan termasuk")).toBeTruthy();
+  expect(textMatchSummaryLine()).toBe("Kandidat 2 · Cocok teks 0 · Belum pasti 2");
+  expect(screen.getByText(/1–2 dari 2 sebutan/)).toBeTruthy();
+  expect(screen.getByText("Cocok teks belum dinilai")).toBeTruthy();
+  expect(screen.queryAllByRole("listitem")).toHaveLength(2);
+});
+
+it("combines cocok_teks with source, sentiment, and topik filters", () => {
+  const mentions = [
+    mentionWithTextMatch("match", "legacy_unassessed", {
+      sentiment: "negative",
+      topics: ["reputasi"],
+      source: "instagram",
+      needsAttention: true,
+    }),
+    mentionWithTextMatch("wrong-text", "literal_match", {
+      sentiment: "negative",
+      topics: ["reputasi"],
+      source: "instagram",
+    }),
+    mentionWithTextMatch("wrong-sentiment", "legacy_unassessed", {
+      sentiment: "positive",
+      topics: ["reputasi"],
+      source: "instagram",
+    }),
+    mentionWithTextMatch("wrong-topic", "legacy_unassessed", {
+      sentiment: "negative",
+      topics: ["isu-produk"],
+      source: "instagram",
+    }),
+    mentionWithTextMatch("wrong-source", "legacy_unassessed", {
+      sentiment: "negative",
+      topics: ["reputasi"],
+      source: "threads",
+    }),
+  ];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-01T00:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source="instagram"
+      sentiment="negative"
+      topik="Reputasi"
+      query=""
+      cocokTeks="belum_pasti"
+    />,
+  );
+  expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
+  expect(textMatchSummaryLine()).toBe("Kandidat 1 · Cocok teks 0 · Belum pasti 1");
+  expect(screen.getByText(/1–1 dari 1 sebutan/)).toBeTruthy();
+});
+
+it("links summary counts to cocok_teks filters on Sebutan", () => {
+  const mentions = [
+    mentionWithTextMatch("legacy", "legacy_unassessed"),
+    mentionWithTextMatch("literal", "literal_match"),
+  ];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-01T00:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+    />,
+  );
+  const links = screen.getAllByRole("link").map((node) => node.getAttribute("href") ?? "");
+  expect(links.some((href) => href.includes("cocok_teks=cocok"))).toBe(true);
+  expect(links.some((href) => href.includes("cocok_teks=belum_pasti"))).toBe(true);
+});
+
+it("keeps Google News unavailable empty state when cocok_teks is active", () => {
+  const mentions = [mentionWithTextMatch("ig", "legacy_unassessed", { source: "instagram" })];
+  const ws: Workspace = {
+    ...workspace(true),
+    mentions,
+    topicLabels,
+    sources: [
+      { source: "x", state: "ready", detail: "", lastSuccessAt: null, configured: true },
+      { source: "google_news", state: "unavailable", detail: "", lastSuccessAt: null, configured: false },
+    ],
+    credentials: { x: true, threads: false, google_news: false },
+  };
+  render(
+    <MentionsScreen
+      workspace={ws}
+      now="2026-11-01T00:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source="google_news"
+      query=""
+      cocokTeks="belum_pasti"
+    />,
+  );
+  expect(screen.getByText("Tidak tersedia")).toBeTruthy();
+  expect(screen.queryByText(/1–1 dari/)).toBeNull();
+});
+
 it("matches the included-bucket header to sentiment and other list filters", () => {
   const now = "2026-11-01T00:00:00.000Z";
   const mentions = (
@@ -360,7 +501,7 @@ it("matches the included-bucket header to sentiment and other list filters", () 
   );
   expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
   expect(screen.getByText(/1–1 dari 1 sebutan/)).toBeTruthy();
-  expect(screen.getByText(/Kandidat 1 · Cocok teks 1 · Belum pasti 0/)).toBeTruthy();
+  expect(textMatchSummaryLine()).toBe("Kandidat 1 · Cocok teks 1 · Belum pasti 0");
 });
 
 it("shows a mixed complaint and verified evidence on the attention route", () => {

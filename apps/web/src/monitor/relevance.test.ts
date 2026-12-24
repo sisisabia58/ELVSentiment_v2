@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { TEXT_MATCH_LABEL, textMatchCounts, textMatchOf } from "./relevance";
+import {
+  mentionMatchesTextMatchFilter,
+  parseTextMatchFilter,
+  TEXT_MATCH_LABEL,
+  textMatchCounts,
+  textMatchOf,
+} from "./relevance";
 import type { PresentedMention } from "./present";
 
 function mention(textMatch: PresentedMention["textMatch"]): PresentedMention {
@@ -27,5 +33,21 @@ describe("text match", () => {
         mention("legacy_unassessed"),
       ]),
     ).toEqual({ candidates: 4, literal: 1, unknown: 2 });
+  });
+
+  it("parses cocok_teks URL filters", () => {
+    expect(parseTextMatchFilter("cocok")).toBe("cocok");
+    expect(parseTextMatchFilter("belum_pasti")).toBe("belum_pasti");
+    expect(parseTextMatchFilter("tidak_cocok")).toBe("tidak_cocok");
+    expect(parseTextMatchFilter("nope")).toBe("");
+  });
+
+  it("filters rows by derived text match", () => {
+    expect(mentionMatchesTextMatchFilter(mention("literal_match"), "cocok")).toBe(true);
+    expect(mentionMatchesTextMatchFilter(mention("no_literal_match"), "cocok")).toBe(false);
+    expect(mentionMatchesTextMatchFilter(mention("unknown_text"), "belum_pasti")).toBe(true);
+    expect(mentionMatchesTextMatchFilter(mention("legacy_unassessed"), "belum_pasti")).toBe(true);
+    expect(mentionMatchesTextMatchFilter(mention("literal_match"), "belum_pasti")).toBe(false);
+    expect(mentionMatchesTextMatchFilter(mention("no_literal_match"), "tidak_cocok")).toBe(true);
   });
 });

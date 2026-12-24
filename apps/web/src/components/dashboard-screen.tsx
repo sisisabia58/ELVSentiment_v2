@@ -277,6 +277,26 @@ export function DashboardScreen(props: {
             <Panel title="Relevansi teks">
               <TextMatchSummary
                 counts={props.model?.textMatch ?? { candidates: 0, literal: 0, unknown: 0 }}
+                links={
+                  projectId
+                    ? {
+                        candidates: projectHref("/sebutan", projectId, {
+                          rentang: range,
+                          sumber: props.source || undefined,
+                        }),
+                        literal: projectHref("/sebutan", projectId, {
+                          rentang: range,
+                          sumber: props.source || undefined,
+                          cocok_teks: "cocok",
+                        }),
+                        unknown: projectHref("/sebutan", projectId, {
+                          rentang: range,
+                          sumber: props.source || undefined,
+                          cocok_teks: "belum_pasti",
+                        }),
+                      }
+                    : undefined
+                }
               />
               {props.model && props.model.unknownPostedAt > 0 ? (
                 <p className="mt-1 text-xs text-muted-foreground">
