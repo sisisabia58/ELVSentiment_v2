@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildDashboard } from "./dashboard";
 import { presentMention, type StoredMention } from "./present";
-import { rangeWindow } from "./range";
+import { mentionInWindow, rangeWindow } from "./range";
 import { includedBucketMentions } from "./window-counts";
 
 const approved = {
@@ -94,5 +94,43 @@ describe("included bucket window", () => {
     expect(model.includedBucket).toBe(2);
     expect(model.score.kind).toBe("score");
     if (model.score.kind === "score") expect(model.score.included).toBe(1);
+  });
+
+  it("uses postedAt for the 7-day window so parsed Serper ages beat fresh collection time", () => {
+    const now = new Date("2026-11-09T12:00:00.000Z");
+    const window = rangeWindow("7", now);
+    const parsedPublication = presentMention(
+      stored({
+        id: "gn-dated",
+        source: "google_news",
+        postedAt: "2026-11-07T12:00:00.000Z",
+        collectedAt: "2026-11-09T12:00:00.000Z",
+      }),
+      approved,
+    );
+    const undatedButCollectedToday = presentMention(
+      stored({
+        id: "gn-undated",
+        source: "google_news",
+        postedAt: null,
+        collectedAt: "2026-11-09T12:00:00.000Z",
+      }),
+      approved,
+    );
+    const olderThanWindow = presentMention(
+      stored({
+        id: "gn-old",
+        source: "google_news",
+        postedAt: "2026-10-20T12:00:00.000Z",
+        collectedAt: "2026-11-09T12:00:00.000Z",
+      }),
+      approved,
+    );
+
+    expect(mentionInWindow(parsedPublication, window.start, window.end)).toBe(true);
+    expect(mentionInWindow(undatedButCollectedToday, window.start, window.end)).toBe(true);
+    expect(mentionInWindow(olderThanWindow, window.start, window.end)).toBe(false);
+    expect(includedBucketMentions([parsedPublication, olderThanWindow], window.start, window.end, "all").map((m) => m.id))
+      .toEqual(["gn-dated"]);
   });
 });

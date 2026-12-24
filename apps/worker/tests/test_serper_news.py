@@ -5,9 +5,12 @@ from pathlib import Path
 import pytest
 
 from sentiment_monitor.intent import Keyword
+from datetime import datetime, timezone
+
 from sentiment_monitor.providers.serper_news import (
     SERPER_GOOGLE_NEWS_ROUTE,
     fetch_serper_google_news,
+    parse_serper_news_date,
 )
 from sentiment_monitor.sources.normalization import CollectionProviderError
 
@@ -44,12 +47,14 @@ def test_fetch_serper_google_news_maps_fixture_posts():
         return _Response(body)
 
     variant = Keyword("indomie", "phrase")
+    collected_at = datetime(2026, 11, 9, 12, 0, 0, tzinfo=timezone.utc)
     result = fetch_serper_google_news(
         variant,
         api_key="serper-test-key",
         opener=opener,
         gl="id",
         hl="id",
+        collected_at=collected_at,
     )
 
     assert captured["url"] == "https://google.serper.dev/news"
@@ -62,10 +67,21 @@ def test_fetch_serper_google_news_maps_fixture_posts():
     assert mention["title"] == "Indomie Menang Penghargaan Global"
     assert mention["url"] == "https://news.example.com/indomie-penghargaan"
     assert mention["author"] == "Contoh Media"
-    assert mention["posted_at"] is None
+    assert mention["posted_at"] == "2026-11-07T12:00:00Z"
     assert mention["route_ids"] == [SERPER_GOOGLE_NEWS_ROUTE]
     assert mention["variant"] is variant
     assert result["route_events"][0]["route"] == SERPER_GOOGLE_NEWS_ROUTE
+
+
+def test_parse_serper_news_date_handles_relative_and_absolute_values():
+    ref = datetime(2026, 11, 9, 12, 0, 0, tzinfo=timezone.utc)
+    assert parse_serper_news_date("2 days ago", reference=ref) == "2026-11-07T12:00:00Z"
+    assert parse_serper_news_date("2 weeks ago", reference=ref) == "2026-10-26T12:00:00Z"
+    assert parse_serper_news_date("8 hours ago", reference=ref) == "2026-11-09T04:00:00Z"
+    assert parse_serper_news_date("an hour ago", reference=ref) == "2026-11-09T11:00:00Z"
+    assert parse_serper_news_date("Mar 10, 2022", reference=ref) == "2022-03-10T12:00:00Z"
+    assert parse_serper_news_date("not a real date", reference=ref) is None
+    assert parse_serper_news_date(None, reference=ref) is None
 
 
 def test_fetch_serper_google_news_surfaces_http_errors():

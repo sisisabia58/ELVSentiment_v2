@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Mapping
 
 from sentiment_monitor.intent import Keyword
@@ -13,6 +15,67 @@ from sentiment_monitor.sources.normalization import CollectionProviderError
 
 SERPER_NEWS_URL = "https://google.serper.dev/news"
 SERPER_GOOGLE_NEWS_ROUTE = "serper.google_news.search"
+
+_RELATIVE_DATE = re.compile(
+    r"^(?:(?P<count>\d+)|(?P<a_an>a|an))\s+"
+    r"(?P<unit>second|minute|hour|day|week|month|year)s?\s+ago$",
+    re.IGNORECASE,
+)
+
+_ABSOLUTE_FORMATS = (
+    "%b %d, %Y",
+    "%B %d, %Y",
+    "%d %b %Y",
+    "%d %B %Y",
+    "%Y-%m-%d",
+)
+
+
+def _iso_utc_z(moment: datetime) -> str:
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    else:
+        moment = moment.astimezone(timezone.utc)
+    return moment.replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_serper_news_date(raw: object, *, reference: datetime) -> str | None:
+    """Best-effort Serper `date` field → UTC ISO timestamp, or None if unknown."""
+    if not isinstance(raw, str):
+        return None
+    text = " ".join(raw.strip().split())
+    if not text:
+        return None
+    ref = reference if reference.tzinfo is not None else reference.replace(tzinfo=timezone.utc)
+    match = _RELATIVE_DATE.match(text)
+    if match:
+        count = match.group("count")
+        amount = 1 if count is None else int(count)
+        unit = match.group("unit").lower()
+        if unit == "second":
+            delta = timedelta(seconds=amount)
+        elif unit == "minute":
+            delta = timedelta(minutes=amount)
+        elif unit == "hour":
+            delta = timedelta(hours=amount)
+        elif unit == "day":
+            delta = timedelta(days=amount)
+        elif unit == "week":
+            delta = timedelta(weeks=amount)
+        elif unit == "month":
+            delta = timedelta(days=30 * amount)
+        elif unit == "year":
+            delta = timedelta(days=365 * amount)
+        else:
+            return None
+        return _iso_utc_z(ref - delta)
+    for pattern in _ABSOLUTE_FORMATS:
+        try:
+            parsed = datetime.strptime(text, pattern)
+        except ValueError:
+            continue
+        return _iso_utc_z(parsed.replace(tzinfo=timezone.utc, hour=12, minute=0, second=0))
+    return None
 
 
 def _external_id(link: str) -> str:
@@ -103,6 +166,7 @@ def fetch_serper_google_news(
     hl: str = "id",
     num: int = 10,
     tbs: str = "qdr:w",
+    collected_at: datetime | None = None,
 ) -> dict[str, Any]:
     key = str(variant).strip()
     if not key:
@@ -132,6 +196,7 @@ def fetch_serper_google_news(
 
     credits_raw = envelope.get("credits")
     credits = credits_raw if isinstance(credits_raw, int) else 1
+    reference = collected_at or datetime.now(timezone.utc)
 
     mentions: list[dict[str, Any]] = []
     for item in items:
@@ -146,12 +211,13 @@ def fetch_serper_google_news(
         if not excerpt:
             continue
         author = item.get("source")
+        posted_at = parse_serper_news_date(item.get("date"), reference=reference)
         mentions.append({
             "external_id": _external_id(link.strip()),
             "excerpt": excerpt.strip(),
             "url": link.strip(),
             "author": author.strip() if isinstance(author, str) and author.strip() else None,
-            "posted_at": None,
+            "posted_at": posted_at,
             "variant": variant,
             "intent": getattr(variant, "intent", "phrase"),
             "title": title.strip() if isinstance(title, str) and title.strip() else None,
