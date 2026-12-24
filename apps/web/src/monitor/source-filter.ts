@@ -1,10 +1,10 @@
 import type { SourceKey } from "./dashboard";
 import type { SourceId } from "./sources";
-import { SCRAPEATLAS_SCHEDULED_SOURCES } from "./sources";
+import { PANTAU_SOURCE_FILTER_SOURCES } from "./sources";
 
-const FILTERABLE = new Set<string>(SCRAPEATLAS_SCHEDULED_SOURCES);
+const FILTERABLE = new Set<string>(PANTAU_SOURCE_FILTER_SOURCES);
 
-/** URL `sumber` values for Dasbor / Sebutan (collectible scheduled sources only). */
+/** URL `sumber` values for Dasbor / Sebutan (all Pantau scheduled sources). */
 export function parsePantauSourceFilter(value: string | undefined | null): SourceKey {
   if (!value) return "all";
   if (FILTERABLE.has(value)) return value as SourceId;

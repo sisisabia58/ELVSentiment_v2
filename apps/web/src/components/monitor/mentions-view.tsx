@@ -275,6 +275,11 @@ function FilterBar(props: {
         <FilterChip href={href({ sumber: "instagram", halaman: undefined })} current={props.source === "instagram"} label="Instagram" />
         <FilterChip href={href({ sumber: "tiktok", halaman: undefined })} current={props.source === "tiktok"} label="TikTok" />
         <FilterChip href={href({ sumber: "youtube", halaman: undefined })} current={props.source === "youtube"} label={SOURCE_NAME.youtube} />
+        <FilterChip
+          href={href({ sumber: "google_news", halaman: undefined })}
+          current={props.source === "google_news"}
+          label={SOURCE_NAME.google_news}
+        />
       </div>
       {props.mode === "sebutan" ? (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sentimen">

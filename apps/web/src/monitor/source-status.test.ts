@@ -17,6 +17,12 @@ describe("dashboard source status", () => {
       ]),
     ).toEqual(["Status X: Siap", "Status Threads: Dibatasi sementara"]);
   });
+
+  it("labels unconfigured google_news as Tidak tersedia", () => {
+    expect(
+      sourceStatusLines([{ source: "google_news", state: "unavailable", configured: false }]),
+    ).toEqual(["Status Google News: Tidak tersedia"]);
+  });
 });
 
 describe("truthful source state", () => {
