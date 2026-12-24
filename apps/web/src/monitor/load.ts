@@ -184,6 +184,22 @@ export function selectedSourcesReady(
   return sources.some((source) => health.some((item) => item.source === source && item.configured));
 }
 
+/** Sebutan empty copy when `sumber` targets a source that cannot collect (not a zero-result run). */
+export function unavailableSourceFilterEmptyCopy(
+  sources: readonly SourceHealth[],
+  sourceValue: string | undefined,
+): { title: string; body: string } | null {
+  const key = parsePantauSourceFilter(sourceValue);
+  if (key === "all") return null;
+  const health = sources.find((item) => item.source === key);
+  if (!health || (health.configured && health.state !== "unavailable")) return null;
+  const body =
+    health.source === "google_news"
+      ? "Google News memerlukan konfigurasi Serper untuk pengumpulan terjadwal."
+      : sourceHealthCopy(health);
+  return { title: "Tidak tersedia", body };
+}
+
 export function sourceHealthCopy(health: SourceHealth): string {
   const name = SOURCE_NAME[health.source];
   if (!health.configured) {
