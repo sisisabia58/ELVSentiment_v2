@@ -82,6 +82,25 @@ def test_atlas_api_key_enables_all_monitoring_sources_when_credential_policy_app
     assert allowed == {"x", "threads", "instagram", "tiktok", "youtube"}
 
 
+def test_serper_key_enables_google_news_without_scrapeatlas() -> None:
+    root = Path(__file__).resolve().parents[3]
+
+    allowed = collect_once.sources_allowed(root, {"SERPER_API_KEY": "serper-live-key"})
+
+    assert allowed == {"google_news"}
+
+
+def test_serper_and_scrapeatlas_keys_merge_allowed_sources() -> None:
+    root = Path(__file__).resolve().parents[3]
+
+    allowed = collect_once.sources_allowed(
+        root,
+        {"SCRAPEATLAS_API_KEY": "sc-live-key", "SERPER_API_KEY": "serper-live-key"},
+    )
+
+    assert allowed == {"x", "threads", "instagram", "tiktok", "youtube", "google_news"}
+
+
 def test_scrapeatlas_x_uses_the_shared_budget_instead_of_direct_x_approval(tmp_path) -> None:
     root = _root(tmp_path, True, "shared_operator", False)
 

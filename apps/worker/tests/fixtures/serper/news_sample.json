@@ -1,0 +1,30 @@
+{
+  "searchParameters": {
+    "q": "indomie",
+    "gl": "id",
+    "hl": "id",
+    "type": "news",
+    "num": 10,
+    "page": 1,
+    "tbs": "qdr:w",
+    "engine": "google"
+  },
+  "news": [
+    {
+      "title": "Indomie Menang Penghargaan Global",
+      "link": "https://news.example.com/indomie-penghargaan",
+      "snippet": "Indomie mendapat penghargaan internasional untuk inovasi rasa.",
+      "date": "2 days ago",
+      "source": "Contoh Media",
+      "position": 1
+    },
+    {
+      "title": "Tanpa tautan — diabaikan",
+      "snippet": "Hanya judul tanpa link.",
+      "date": "3 days ago",
+      "source": "Contoh Media",
+      "position": 2
+    }
+  ],
+  "credits": 1
+}

@@ -423,6 +423,32 @@ describe("truthful workspace source state", () => {
     }
   });
 
+  it("marks google_news collectible when SERPER_API_KEY is set", async () => {
+    const db = pgliteQueryable(new PGlite());
+    await applyMigration(db);
+    const owner = await registerOwner(db, { email: "serper@example.com", password: "sandi-panjang" });
+    const project = await createProject(db, owner.customerId, "Berita Uji");
+    const previous = {
+      SCRAPEATLAS_API_KEY: process.env.SCRAPEATLAS_API_KEY,
+      SERPER_API_KEY: process.env.SERPER_API_KEY,
+    };
+    process.env.SCRAPEATLAS_API_KEY = "test-sc";
+    process.env.SERPER_API_KEY = "test-serper";
+    try {
+      const workspace = await loadWorkspace(db, owner.customerId, project.projectId, new Date(), readLimits());
+      expect(workspace.sources.find((item) => item.source === "google_news")).toMatchObject({
+        configured: true,
+        state: "untested",
+      });
+      expect(workspace.credentials.google_news).toBe(true);
+    } finally {
+      for (const [name, value] of Object.entries(previous)) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
+  });
+
   it("treats a recorded failure as partial and preserves its last success", () => {
     const workspace = {
       ...({} as Workspace),

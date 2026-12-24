@@ -179,17 +179,22 @@ export function reviewTopicChoices(
   return [...policy.topicLabels, { id: fallback, label: "Lainnya" }];
 }
 
+function serperApiKeyConfigured(env: Record<string, string | undefined>): boolean {
+  return Boolean(env.SERPER_API_KEY?.trim());
+}
+
 export function sourceCredentials(
   env: Record<string, string | undefined> = process.env,
 ): Record<SourceId, boolean> {
-  const available = Boolean(env.SCRAPEATLAS_API_KEY?.trim());
+  const scrapeatlas = Boolean(env.SCRAPEATLAS_API_KEY?.trim());
+  const serper = serperApiKeyConfigured(env);
   return {
-    x: available,
-    threads: available,
-    instagram: available,
-    tiktok: available,
-    youtube: available,
-    google_news: false,
+    x: scrapeatlas,
+    threads: scrapeatlas,
+    instagram: scrapeatlas,
+    tiktok: scrapeatlas,
+    youtube: scrapeatlas,
+    google_news: serper,
   };
 }
 
@@ -208,12 +213,13 @@ export async function loadScheduledSourceAvailability(db: Queryable): Promise<Re
     };
   }
   const settings = await loadProviderSettings(db);
+  const scrapeatlas = Boolean(process.env.SCRAPEATLAS_API_KEY?.trim());
   return {
-    x: settings.x.provider === "scrapeatlas",
-    threads: settings.threads.provider === "scrapeatlas",
-    instagram: settings.instagram.provider === "scrapeatlas",
-    tiktok: settings.tiktok.provider === "scrapeatlas",
-    youtube: settings.youtube.provider === "scrapeatlas",
-    google_news: false,
+    x: scrapeatlas && settings.x.provider === "scrapeatlas",
+    threads: scrapeatlas && settings.threads.provider === "scrapeatlas",
+    instagram: scrapeatlas && settings.instagram.provider === "scrapeatlas",
+    tiktok: scrapeatlas && settings.tiktok.provider === "scrapeatlas",
+    youtube: scrapeatlas && settings.youtube.provider === "scrapeatlas",
+    google_news: serperApiKeyConfigured(process.env),
   };
 }
