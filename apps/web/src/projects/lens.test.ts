@@ -28,6 +28,15 @@ describe("setProjectLens", () => {
          values ($1, $2, 'correct', 'relevant', 'positive', array['harga'], now())`,
         [owner.customerId, mentionId],
       );
+      await db.query(
+        `insert into jev_results (mention_id, customer_id, provider, model, raw_response, relevance_noul, sentiment, sentiment_confidence, topic_nouls, created_at)
+         values ($1, $2, 'typesafe', 'test', '{}', 0.95, 'positive', 0.9, $3::jsonb, now())`,
+        [
+          mentionId,
+          owner.customerId,
+          JSON.stringify([{ id: "reputasi", noul: 0.9 }]),
+        ],
+      );
     });
     const before = await loadWorkspace(db, owner.customerId, project.projectId, new Date(), readLimits());
     expect(before.lens).toBe("customer_voice");
@@ -38,8 +47,9 @@ describe("setProjectLens", () => {
     expect(after.lens).toBe("brand_media");
     expect(after.mentions).toHaveLength(1);
     expect(after.mentions[0]?.id).toBe(mentionId);
-    expect(after.topicLabels).toEqual([]);
-    expect(after.mentions[0]?.topics).toEqual(before.mentions[0]?.topics);
+    expect(after.topicLabels.some((topic) => topic.id === "reputasi")).toBe(true);
+    expect(before.mentions[0]?.topics).toEqual(["harga"]);
+    expect(after.mentions[0]?.topics).toEqual(["reputasi"]);
     const correction = await withCustomer(db, owner.customerId, () =>
       db.query<{ topics: string[] }>("select topics from owner_corrections where mention_id = $1", [mentionId]),
     );
