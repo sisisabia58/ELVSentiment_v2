@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { customerIdFromSessionToken } from "@/auth/session";
 import { readSessionToken } from "@/auth/request-session";
 import { withCustomer } from "@/db/migrate";
@@ -7,13 +8,12 @@ import { pantauNarrativeUiEnabled } from "@/monitor/pantau-narrative/feature";
 import { loadWorkspace } from "@/monitor/load";
 import { readLimits } from "@/projects/schedules";
 
-export const dynamic = "force-dynamic";
-
 function errorResponse(status: number, error: string): Response {
   return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
 export async function GET(request: Request): Promise<Response> {
+  await connection();
   if (!pantauNarrativeUiEnabled()) return errorResponse(404, "not_found");
   const token = await readSessionToken();
   if (!token) return errorResponse(401, "unauthenticated");

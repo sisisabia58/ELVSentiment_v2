@@ -16,6 +16,10 @@ vi.mock("@/db/pg", () => ({
 vi.mock("@/auth/request-session", () => ({
   readSessionToken: async () => hoisted.token,
 }));
+vi.mock("next/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/server")>();
+  return { ...actual, connection: async () => undefined };
+});
 
 import { GET } from "./route";
 
