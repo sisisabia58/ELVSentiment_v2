@@ -1,6 +1,7 @@
 import type { CrisisLevel, CrisisRule } from "../domain/crisis-status";
 import type { PresentedMention } from "./present";
 import { jakartaDate, jakartaStart, mentionInWindow } from "./range";
+import { dedupeStoryMentions } from "./story-dedupe";
 
 function addDays(isoDate: string, days: number): string {
   const [year, month, day] = isoDate.split("-").map(Number);
@@ -51,12 +52,14 @@ export function evaluateTopicCrisis(input: {
     return { level: input.manualStatus, evidenceIds: [] };
   }
 
-  const crisisMatches = mentionsForTopicInRuleWindow(
-    input.mentions,
-    input.topicId,
-    input.crisisRule,
-    input.windowEnd,
-    input.source,
+  const crisisMatches = dedupeStoryMentions(
+    mentionsForTopicInRuleWindow(
+      input.mentions,
+      input.topicId,
+      input.crisisRule,
+      input.windowEnd,
+      input.source,
+    ),
   );
   if (crisisMatches.length >= input.crisisRule.threshold) {
     return {
@@ -66,12 +69,14 @@ export function evaluateTopicCrisis(input: {
     };
   }
 
-  const waspadaMatches = mentionsForTopicInRuleWindow(
-    input.mentions,
-    input.topicId,
-    input.waspadaRule,
-    input.windowEnd,
-    input.source,
+  const waspadaMatches = dedupeStoryMentions(
+    mentionsForTopicInRuleWindow(
+      input.mentions,
+      input.topicId,
+      input.waspadaRule,
+      input.windowEnd,
+      input.source,
+    ),
   );
   if (waspadaMatches.length >= input.waspadaRule.threshold) {
     return {
