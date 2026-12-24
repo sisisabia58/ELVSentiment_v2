@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "brandName": "Tukuliling",
+  "score": 33,
+  "totals": { "positif": 3, "netral": 2, "negatif": 1, "total": 6 },
+  "includedBucket": 8,
+  "topics": [
+    { "label": "harga", "count": 3 },
+    { "label": "rasa", "count": 2 }
+  ],
+  "trend": [
+    {
+      "date": "2026-10-26",
+      "positif": 1,
+      "netral": 0,
+      "negatif": 0,
+      "total": 1,
+      "score": 100
+    }
+  ],
+  "shareOfCollectedMentions": [
+    { "source": "threads", "count": 5, "percent": 63 },
+    { "source": "instagram", "count": 3, "percent": 38 }
+  ],
+  "attentionInRange": 1,
+  "uncertainInRange": 2,
+  "comparison": { "score": 5, "mentions": 2, "attention": -1, "uncertain": 0 }
+}

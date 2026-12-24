@@ -629,6 +629,35 @@ class DemoGemini:
     model = "demo"
 
     def generate_json(self, **kwargs: Any) -> GeminiResult:
+        if kwargs.get("purpose") == "pantau_narrative":
+            user = kwargs.get("user") if isinstance(kwargs.get("user"), str) else ""
+            try:
+                snapshot = json.loads(user)
+            except json.JSONDecodeError:
+                snapshot = {}
+            totals = snapshot.get("totals") if isinstance(snapshot.get("totals"), dict) else {}
+            brand = snapshot.get("brandName") if isinstance(snapshot.get("brandName"), str) else "merek"
+            angka = {
+                "positif": int(totals.get("positif", 0)),
+                "netral": int(totals.get("netral", 0)),
+                "negatif": int(totals.get("negatif", 0)),
+                "total": int(totals.get("total", 0)),
+                "includedBucket": int(snapshot.get("includedBucket", 0)),
+                "score": snapshot.get("score"),
+                "topik": list(snapshot.get("topics") or []),
+                "shareOfCollectedMentions": list(snapshot.get("shareOfCollectedMentions") or []),
+            }
+            return GeminiResult(
+                {
+                    "ringkasan": f"Ringkasan demo untuk {brand} berdasarkan angka terkumpul.",
+                    "wawasan": ["Sentimen didominasi sebutan positif dalam rentang ini."],
+                    "angka": angka,
+                },
+                "demo",
+                0,
+                0,
+                0.0,
+            )
         if kwargs.get("purpose") == "question":
             user = kwargs.get("user") if isinstance(kwargs.get("user"), str) else ""
             citations: list[str] = []
