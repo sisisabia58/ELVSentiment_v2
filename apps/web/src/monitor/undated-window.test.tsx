@@ -68,7 +68,9 @@ function mention(
     sourcePostUnavailable: false,
     scoringStatus: "succeeded",
     textMatch: overrides.textMatch ?? "literal_match",
-  } as PresentedMention;
+    keywordRolesMatched: [],
+    matchedVariants: [],
+  };
 }
 
 function workspace(mentions: PresentedMention[]): Workspace {
@@ -100,6 +102,8 @@ function workspace(mentions: PresentedMention[]): Workspace {
     control: { manualBlocked: false, retryAt: null, lastSeenAt: null, inProgress: false },
     keywords: ["alpha"],
     keywordIntents: { alpha: "phrase" },
+    keywordRoles: { alpha: "brand" },
+    lens: "customer_voice",
     topicLabels: [],
     topicCountingApproved: false,
     highImpact: false,

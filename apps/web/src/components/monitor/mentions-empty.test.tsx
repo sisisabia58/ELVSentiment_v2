@@ -41,6 +41,8 @@ function workspace(configured: boolean): Workspace {
     control: { manualBlocked: false, retryAt: null, lastSeenAt: null, inProgress: false },
     keywords: ["kedai"],
     keywordIntents: { kedai: "phrase" },
+    keywordRoles: { kedai: "brand" },
+    lens: "customer_voice",
     topicLabels: [],
     topicCountingApproved: false,
     highImpact: false,
@@ -92,6 +94,8 @@ function complaint(): PresentedMention {
     sourcePostUnavailable: false,
     scoringStatus: "succeeded",
     textMatch: "literal_match",
+    keywordRolesMatched: ["brand"],
+    matchedVariants: ["kedai"],
     triage: {
       status: "completed",
       origin: "opencode",
