@@ -304,6 +304,30 @@ def test_postgres16_daily_wib_minute_and_overlap_skip(pg16):
     assert advanced[0] is True
 
 
+def test_migration_031_scheduled_provider_calls_includes_youtube_and_google_news():
+    migration_path = SQL_DIR / "031_scheduled_provider_calls_youtube_google_news.sql"
+    assert migration_path.is_file(), "031_scheduled_provider_calls_youtube_google_news.sql must exist"
+    sql = migration_path.read_text(encoding="utf-8").lower()
+    assert "drop constraint scheduled_provider_calls_platform_check" in sql
+    assert "add constraint scheduled_provider_calls_platform_check" in sql
+    for platform in ("'youtube'", "'google_news'"):
+        assert platform in sql
+
+
+def test_reserve_scheduled_call_accepts_youtube_and_google_news(pg16):
+    from sentiment_monitor.scheduler import CursorRowAdapter, reserve_scheduled_call
+
+    job_id = "11111111-1111-4111-8111-111111111111"
+    for platform in ("youtube", "google_news"):
+        call_id = reserve_scheduled_call(CursorRowAdapter(pg16), job_id, platform, 100)
+        assert call_id is not None
+        row = pg16.execute(
+            "select platform from scheduled_provider_calls where id = %s",
+            (call_id,),
+        ).fetchone()
+        assert row == (platform,)
+
+
 def test_migration_009_scrapecreators_sources_sql_exists_and_expands_source_constraints():
     migration_path = SQL_DIR / "009_scrapecreators_sources.sql"
     assert migration_path.is_file(), "009_scrapecreators_sources.sql must exist"
