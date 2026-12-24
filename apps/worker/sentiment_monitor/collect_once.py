@@ -5,7 +5,10 @@ import os
 from pathlib import Path
 from typing import Mapping
 
-from sentiment_monitor.scheduled_sources import SCRAPEATLAS_SCHEDULED_SOURCES
+from sentiment_monitor.scheduled_sources import (
+    SCRAPEATLAS_SCHEDULED_SOURCES,
+    serper_api_key_configured,
+)
 
 
 def _read_json(path: Path) -> dict[str, object]:
@@ -27,9 +30,12 @@ def sources_allowed(root: Path, env: Mapping[str, str]) -> set[str]:
     if gate(root) != 0:
         return set()
 
+    allowed: set[str] = set()
     if str(env.get("SCRAPEATLAS_API_KEY") or "").strip():
-        return set(SCRAPEATLAS_SCHEDULED_SOURCES)
-    return set()
+        allowed.update(SCRAPEATLAS_SCHEDULED_SOURCES)
+    if serper_api_key_configured(env):
+        allowed.add("google_news")
+    return allowed
 
 
 def main() -> int:

@@ -15,7 +15,7 @@ export const ALL_SOURCES: readonly SourceId[] = [
   "google_news",
 ];
 
-/** Pantau scheduled collection via ScrapeAtlas today (google_news reserved; no SA route). */
+/** Pantau scheduled sources collected via ScrapeAtlas (google_news uses Serper when configured). */
 export const SCRAPEATLAS_SCHEDULED_SOURCES: readonly SourceId[] = [
   "x",
   "threads",

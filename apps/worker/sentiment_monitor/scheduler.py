@@ -25,7 +25,8 @@ from sentiment_monitor.providers.capabilities import DEFAULT_SETTINGS
 from sentiment_monitor.providers.fetch import fetch_platform
 from sentiment_monitor.providers.http import urlopen as safe_urlopen
 from sentiment_monitor.providers.settings import load_provider_settings
-from sentiment_monitor.scheduled_sources import SCHEDULED_SOURCE_IDS
+from sentiment_monitor.providers.serper_news import fetch_serper_google_news
+from sentiment_monitor.scheduled_sources import SCHEDULED_SOURCE_IDS, scheduled_source_collectible
 from sentiment_monitor.sources.normalization import CollectionProviderError
 
 # Asia/Jakarta is a fixed UTC+7 offset. The daily schedule uses that civil
@@ -113,6 +114,7 @@ _SECRET_NAMES = (
     "X_BEARER_TOKEN",
     "SCRAPECREATORS_API_KEY",
     "SCRAPEATLAS_API_KEY",
+    "SERPER_API_KEY",
     "THREADS_ACCESS_TOKEN",
     "TYPESAFE_API_KEY",
     "OPENROUTER_API_KEY",
@@ -251,7 +253,7 @@ _SAFE_DETAIL_CODES = frozenset(
     }
 )
 
-_SAFE_SOURCES = ("x", "threads", "instagram", "tiktok")
+_SAFE_SOURCES = ("x", "threads", "instagram", "tiktok", "youtube", "google_news")
 
 _SAFE_ERROR_CLASSES = frozenset(
     {
@@ -467,6 +469,8 @@ def _failure_detail(error: Exception, source: str = "threads") -> str:
             return f"x_http_{status}"
         if host == "api.scrapeatlas.com":
             return f"{source}_http_{status}"
+        if host == "google.serper.dev":
+            return f"google_news_http_{status}"
     return "collection_failed"
 
 
@@ -1150,6 +1154,11 @@ def scheduled_fetch(platform, variant, *, api_key=None, collected_at=None, opene
             "credits_charged": call.credits_charged, "http_status": call.http_status}
 
 
+def scheduled_google_news_fetch(variant, *, api_key=None, opener=safe_urlopen):
+    key = (api_key or os.environ.get("SERPER_API_KEY") or "").strip()
+    return fetch_serper_google_news(variant, api_key=key, opener=opener)
+
+
 def serve(
     connect,
     sleep,
@@ -1164,6 +1173,7 @@ def serve(
     fetch_instagram: Callable[[str], Any] | None = None,
     fetch_tiktok: Callable[[str], Any] | None = None,
     fetch_youtube: Callable[[str], Any] | None = None,
+    fetch_google_news: Callable[[str], Any] | None = None,
 ) -> None:
     fetchers = {
         "threads": fetch_threads,
@@ -1171,6 +1181,7 @@ def serve(
         "tiktok": fetch_tiktok,
         "x": fetch_x,
         "youtube": fetch_youtube,
+        "google_news": fetch_google_news,
     }
     if monotonic is None:
         monotonic = time.monotonic
@@ -1221,7 +1232,12 @@ def serve(
                     else:
                         selected = [item for item in job["sources"] if item in ALL_SOURCES]
                         allowed = sources_allowed(root, os.environ)
-                        sources = [item for item in selected if item in allowed and job["settings"][item].provider != "off"]
+                        sources = [
+                            item
+                            for item in selected
+                            if item in allowed
+                            and scheduled_source_collectible(item, job["settings"], os.environ)
+                        ]
                         if not sources:
                             _call(
                                 connect,
@@ -1464,4 +1480,5 @@ if __name__ == "__main__":
         fetch_instagram=partial(scheduled_fetch, "instagram"),
         fetch_tiktok=partial(scheduled_fetch, "tiktok"),
         fetch_youtube=partial(scheduled_fetch, "youtube"),
+        fetch_google_news=scheduled_google_news_fetch,
     )

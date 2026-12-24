@@ -32,6 +32,27 @@ describe("source availability without an X token", () => {
       youtube: true,
       google_news: false,
     });
+    expect(
+      sourceCredentials({
+        SCRAPEATLAS_API_KEY: "sa-key",
+        SERPER_API_KEY: "serper-key",
+      }),
+    ).toEqual({
+      x: true,
+      threads: true,
+      instagram: true,
+      tiktok: true,
+      youtube: true,
+      google_news: true,
+    });
+    expect(sourceCredentials({ SERPER_API_KEY: "serper-key" })).toEqual({
+      x: false,
+      threads: false,
+      instagram: false,
+      tiktok: false,
+      youtube: false,
+      google_news: true,
+    });
     expect(sourceCredentials({ X_BEARER_TOKEN: "x-token" })).toEqual({
       x: false,
       threads: false,
@@ -67,7 +88,7 @@ describe("source availability without an X token", () => {
     expect(screen.getByRole("checkbox", { name: /^TikTok/ })).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: /^YouTube/ })).toBeTruthy();
     expect(
-      screen.getByText("Google News belum didukung ScrapeAtlas untuk pengumpulan terjadwal."),
+      screen.getByText("Google News memerlukan konfigurasi Serper untuk pengumpulan terjadwal."),
     ).toBeTruthy();
     expect(
       screen.getByText("Sumber Instagram sedang tidak tersedia, kami sedang memperbaikinya."),
@@ -90,7 +111,7 @@ describe("configured source copy", () => {
     );
     expect(screen.queryByText(/Sumber .* sedang tidak tersedia/)).toBeNull();
     expect(
-      screen.getByText("Google News belum didukung ScrapeAtlas untuk pengumpulan terjadwal."),
+      screen.getByText("Google News memerlukan konfigurasi Serper untuk pengumpulan terjadwal."),
     ).toBeTruthy();
   });
 });

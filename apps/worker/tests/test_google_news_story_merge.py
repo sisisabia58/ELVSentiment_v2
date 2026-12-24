@@ -36,8 +36,7 @@ def test_scheduled_source_second_outlet_merges_instead_of_inserting():
         "variant": "indomie",
         "intent": "phrase",
         "title": "Indomie Menang Penghargaan Global",
-        "source_provider": "scrapeatlas",
-        "route_ids": ["scrapeatlas.google_news.search"],
+        "route_ids": ["serper.google_news.search"],
     }
     saved = PostgresStore(tx).write_mentions_and_cursor(
         customer_id="customer-a",
