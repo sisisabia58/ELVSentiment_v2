@@ -118,6 +118,41 @@ it("shows the same included-bucket label the dashboard uses", () => {
   expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
 });
 
+it("matches the included-bucket header to sentiment and other list filters", () => {
+  const now = "2026-11-01T00:00:00.000Z";
+  const mentions = (
+    [
+      ["positif", "positive"],
+      ["netral", "neutral"],
+      ["negatif", "negative"],
+      ["positif-2", "positive"],
+      ["netral-2", "neutral"],
+    ] as const
+  ).map(([id, sentiment]) => ({
+    ...complaint(),
+    id,
+    sentiment,
+    originalSentiment: sentiment,
+    needsAttention: sentiment === "negative",
+    excerpt: `Ulasan ${id}`,
+  }));
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions }}
+      now={now}
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      sentiment="negative"
+      query=""
+    />,
+  );
+  expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
+  expect(screen.getByText(/1–1 dari 1 sebutan/)).toBeTruthy();
+  expect(screen.getByText(/Kandidat 1 · Cocok teks 1 · Belum pasti 0/)).toBeTruthy();
+});
+
 it("shows a mixed complaint and verified evidence on the attention route", () => {
   const mention = complaint();
   render(<MentionsScreen
