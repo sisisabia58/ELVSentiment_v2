@@ -12,7 +12,7 @@ import { isOpenUncertain } from "@/monitor/present";
 import { buildRingkasanApiV1, type RingkasanApiV1 } from "@/monitor/ringkasan-api";
 import { parseRangeKey, rangeWindow, type RangeKey } from "@/monitor/range";
 import { includedBucketMentions } from "@/monitor/window-counts";
-import { loadProjectTopicCrisis } from "@/projects/crisis-handlers";
+import { readProjectTopicCrisisMap } from "@/projects/crisis-handlers";
 
 export type ReportExportDataV1 = RingkasanApiV1 & {
   comparison: ComparisonModel | null;
@@ -55,6 +55,7 @@ export function topMediaOutletsFromMentions(
 
 export type ReportFilters = { rentang?: string; sumber?: string };
 
+/** Must run inside an active `withCustomer` transaction (no nested tenant wrappers). */
 export async function buildReportExportData(
   db: Queryable,
   customerId: string,
@@ -93,7 +94,7 @@ export async function buildReportExportData(
         topicLabelById,
       })
     : null;
-  const crisisStored = await loadProjectTopicCrisis(db, customerId, project.id);
+  const crisisStored = await readProjectTopicCrisisMap(db, project.id);
   const crisis = buildTopicCrisisViews({
     mentions: workspace.mentions,
     topicLabels: workspace.topicLabels,

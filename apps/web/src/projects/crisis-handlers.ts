@@ -12,26 +12,16 @@ export type StoredTopicCrisis = {
   manualStatus: CrisisLevel | null;
 };
 
-export async function loadProjectTopicCrisis(
-  db: Queryable,
-  customerId: string,
-  projectId: string,
-): Promise<Map<string, StoredTopicCrisis>> {
-  const rows = await withCustomer(db, customerId, () =>
-    db.query<{
-      topic_id: string;
-      waspada_rule: unknown;
-      crisis_rule: unknown;
-      manual_status: string | null;
-    }>(
-      `select topic_id, waspada_rule, crisis_rule, manual_status
-       from project_topic_crisis
-       where project_id = $1`,
-      [projectId],
-    ),
-  );
+type CrisisRow = {
+  topic_id: string;
+  waspada_rule: unknown;
+  crisis_rule: unknown;
+  manual_status: string | null;
+};
+
+function mapProjectTopicCrisisRows(rows: readonly CrisisRow[]): Map<string, StoredTopicCrisis> {
   const map = new Map<string, StoredTopicCrisis>();
-  for (const row of rows.rows) {
+  for (const row of rows) {
     const waspada = parseCrisisRule(row.waspada_rule);
     const crisis = parseCrisisRule(row.crisis_rule);
     if (!waspada || !crisis) continue;
@@ -43,6 +33,25 @@ export async function loadProjectTopicCrisis(
     });
   }
   return map;
+}
+
+/** Query crisis rules when `withCustomer` is already active on `db`. */
+export async function readProjectTopicCrisisMap(db: Queryable, projectId: string): Promise<Map<string, StoredTopicCrisis>> {
+  const rows = await db.query<CrisisRow>(
+    `select topic_id, waspada_rule, crisis_rule, manual_status
+     from project_topic_crisis
+     where project_id = $1`,
+    [projectId],
+  );
+  return mapProjectTopicCrisisRows(rows.rows);
+}
+
+export async function loadProjectTopicCrisis(
+  db: Queryable,
+  customerId: string,
+  projectId: string,
+): Promise<Map<string, StoredTopicCrisis>> {
+  return withCustomer(db, customerId, () => readProjectTopicCrisisMap(db, projectId));
 }
 
 export function resolveTopicRules(

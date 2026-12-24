@@ -9,8 +9,6 @@ import { buildReportExportData } from "@/report/report-export-data";
 import { pdfFilename, renderReportPdf } from "@/report/render-pdf";
 import { readLimits } from "@/projects/schedules";
 
-export const runtime = "nodejs";
-
 function errorResponse(status: number, error: string): Response {
   return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 }
