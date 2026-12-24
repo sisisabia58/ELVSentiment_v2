@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Queryable } from "../db/migrate";
 import { withCustomer } from "../db/migrate";
+import { BRAND_MONITORING_ROLES, parseKeywordRole, type KeywordRole } from "../domain/keyword-role";
 import { parseKeyword, type Keyword, type KeywordIntent } from "../domain/keyword-intent";
 import { effectOfKeywordEdit } from "../domain/keyword-history";
 import { generateCandidates, normalizeVariant, validateVariantList } from "../domain/variants";
@@ -11,20 +12,36 @@ import { toPersist } from "../monitor/schedule-choice";
 import { PANTAU_TRIAGE_SOURCES } from "../monitor/search/feature";
 import { pantauFilterTriageEnabled, readImportableSearch, seedProjectFromSearch } from "../monitor/search/seed-project";
 
-export type KeywordInput = string | { text: string; intent: KeywordIntent };
+export type KeywordInput = string | { text: string; intent?: KeywordIntent; role?: KeywordRole };
 
 function asKeywords(values: readonly KeywordInput[]): Keyword[] {
   return values.map((value) => {
     if (typeof value === "string") {
-      return parseKeyword(normalizeVariant(value));
+      return { ...parseKeyword(normalizeVariant(value)), role: "brand" as const };
     }
-    return { text: normalizeVariant(value.text), intent: value.intent };
+    const parsed = parseKeyword(normalizeVariant(value.text));
+    return {
+      text: normalizeVariant(value.text),
+      intent: value.intent ?? parsed.intent,
+      role: parseKeywordRole(value.role),
+    };
   });
 }
 
 function withIntents(texts: readonly string[], keywords: readonly Keyword[]): Keyword[] {
-  const intents = new Map(keywords.map((keyword) => [keyword.text, keyword.intent]));
-  return texts.map((text) => ({ text, intent: intents.get(text) ?? "phrase" }));
+  const byText = new Map(keywords.map((keyword) => [keyword.text, keyword]));
+  return texts.map((text) => {
+    const keyword = byText.get(text);
+    return {
+      text,
+      intent: keyword?.intent ?? "phrase",
+      role: keyword?.role ?? "brand",
+    };
+  });
+}
+
+function hasBrandMonitoringKeyword(keywords: readonly Keyword[]): boolean {
+  return keywords.some((keyword) => BRAND_MONITORING_ROLES.includes(keyword.role ?? "brand"));
 }
 
 export async function createProject(
@@ -87,9 +104,12 @@ export async function saveActiveVariants(
   rescore: (mentionIds: string[]) => Promise<void>,
 ): Promise<
   | { ok: true; active: string[] }
-  | { ok: false; reason: "empty" | "duplicate" | "too_long"; value: string }
+  | { ok: false; reason: "empty" | "duplicate" | "too_long" | "competitor_only"; value: string }
 > {
   const keywords = asKeywords(variants);
+  if (!hasBrandMonitoringKeyword(keywords)) {
+    return { ok: false, reason: "competitor_only", value: "" };
+  }
   const validated = validateVariantList(keywords.map((keyword) => keyword.text));
   if (!validated.ok) return validated;
   const effect = effectOfKeywordEdit(validated.variants);
@@ -113,11 +133,11 @@ async function replaceActiveVariants(
   ]);
   for (const keyword of keywords) {
     await db.query(
-      `insert into keyword_variants (id, customer_id, project_id, text, active, created_at, intent)
-       values ($1, $2, $3, $4, true, now(), $5)
+      `insert into keyword_variants (id, customer_id, project_id, text, active, created_at, intent, keyword_role)
+       values ($1, $2, $3, $4, true, now(), $5, $6)
        on conflict (project_id, text) do update
-         set active = true, text = excluded.text, intent = excluded.intent`,
-      [randomUUID(), customerId, projectId, keyword.text, keyword.intent],
+         set active = true, text = excluded.text, intent = excluded.intent, keyword_role = excluded.keyword_role`,
+      [randomUUID(), customerId, projectId, keyword.text, keyword.intent, keyword.role ?? "brand"],
     );
   }
 }
@@ -164,6 +184,9 @@ export async function saveProjectConfiguration(
   if (!input.brandName.trim()) return { ok: false, error: "Masukkan nama merek." };
   if (anyConfigured && sources.length === 0) return { ok: false, error: "Pilih setidaknya satu sumber." };
   const keywords = asKeywords(input.variants);
+  if (!hasBrandMonitoringKeyword(keywords)) {
+    return { ok: false, error: "Tambahkan setidaknya satu kata kunci merek, produk, atau juru bicara." };
+  }
   const validated = validateVariantList(keywords.map((keyword) => keyword.text));
   if (!validated.ok) {
     if (validated.reason === "duplicate") return { ok: false, error: "Variasi ini sudah ditambahkan." };

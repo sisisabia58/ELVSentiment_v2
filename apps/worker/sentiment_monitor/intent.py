@@ -28,10 +28,19 @@ def hashtag_term(raw: str) -> str:
 
 class Keyword(str):
     intent: str
+    keyword_role: str
 
-    def __new__(cls, value: str, intent: str = "phrase") -> "Keyword":
+    def __new__(
+        cls,
+        value: str,
+        intent: str = "phrase",
+        keyword_role: str = "brand",
+    ) -> "Keyword":
         if intent not in VALID_INTENTS:
             raise ValueError("keyword_intent")
+        from sentiment_monitor.keyword_role import parse_keyword_role
+
         instance = super().__new__(cls, value)
         instance.intent = intent
+        instance.keyword_role = parse_keyword_role(keyword_role)
         return instance

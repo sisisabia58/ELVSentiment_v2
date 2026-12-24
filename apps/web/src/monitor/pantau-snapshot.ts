@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { buildDashboard, type SourceKey } from "./dashboard";
 import type { PresentedMention } from "./present";
 import type { RangeKey } from "./range";
+import type { KeywordRole } from "../domain/keyword-role";
+import { brandShareDenominator } from "./brand-sov";
 import { includedBucketMentions } from "./window-counts";
 
 export type PantauAggregateSnapshotV1 = {
@@ -10,6 +12,7 @@ export type PantauAggregateSnapshotV1 = {
   score: number | null;
   totals: { positif: number; netral: number; negatif: number; total: number };
   includedBucket: number;
+  brandShareDenominator: number;
   topics: { label: string; count: number }[];
   trend: {
     date: string;
@@ -51,6 +54,7 @@ export function buildPantauAggregateSnapshot(input: {
   attentionUnread?: number;
   uncertainOpen?: number;
   partial?: boolean;
+  variantRoles?: Readonly<Record<string, KeywordRole>>;
 }): PantauAggregateSnapshotV1 {
   const dashboard = buildDashboard({
     mentions: input.mentions,
@@ -72,11 +76,12 @@ export function buildPantauAggregateSnapshot(input: {
     bySource.set(mention.source, (bySource.get(mention.source) ?? 0) + 1);
   }
   const bucket = dashboard.includedBucket;
+  const shareDenominator = brandShareDenominator(included, input.variantRoles ?? {});
   const shareOfCollectedMentions = [...bySource.entries()]
     .map(([source, count]) => ({
       source,
       count,
-      percent: bucket === 0 ? 0 : Math.round((100 * count) / bucket),
+      percent: shareDenominator === 0 ? 0 : Math.round((100 * count) / shareDenominator),
     }))
     .sort((left, right) => right.count - left.count || left.source.localeCompare(right.source, "id"));
 
@@ -86,6 +91,7 @@ export function buildPantauAggregateSnapshot(input: {
     score: dashboard.score.kind === "score" ? dashboard.score.value : null,
     totals: dashboard.totals,
     includedBucket: bucket,
+    brandShareDenominator: shareDenominator,
     topics: dashboard.topics.slice(0, 8),
     trend: dashboard.points.map((point) => ({
       date: point.date,

@@ -470,7 +470,7 @@ def _failure_detail(error: Exception, source: str = "threads") -> str:
 
 def active_variants_sql() -> str:
     return """
-    select text, intent
+    select text, intent, keyword_role
     from keyword_variants
     where project_id = %s and active
     order by text
@@ -480,7 +480,11 @@ def active_variants_sql() -> str:
 def load_active_variants(conn, project_id: str) -> list[Keyword]:
     rows = conn.execute(active_variants_sql(), (project_id,)) or []
     return [
-        Keyword(str(row["text"]), row.get("intent") or "phrase")
+        Keyword(
+            str(row["text"]),
+            row.get("intent") or "phrase",
+            row.get("keyword_role") or "brand",
+        )
         for row in rows
     ]
 

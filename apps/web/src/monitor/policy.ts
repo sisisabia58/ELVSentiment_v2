@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { ProjectLens } from "../domain/lens";
 import type { ScoringPolicy } from "../domain/routing";
 import type { Queryable } from "../db/migrate";
 import { loadProviderSettings } from "./search/provider-settings";
@@ -60,6 +61,20 @@ function topicQuestionsFromFile(
   return questions;
 }
 
+function scoringPolicyFromConfig(topics: TopicFile, approvals: LaunchApprovals): ScoringPolicy {
+  const fallbackTopicId = topics.fallbackId ?? null;
+  const approved = approvals.scoring_policy === true && approvals.topic_labels === true && topics.approved === true;
+  return {
+    approved,
+    relevanceExcludeMax: PROPOSED_RELEVANCE_EXCLUDE_MAX,
+    relevanceIncludeMin: PROPOSED_RELEVANCE_INCLUDE_MIN,
+    sentimentConfidenceMin: PROPOSED_SENTIMENT_CONFIDENCE_MIN,
+    topicNoulMin: PROPOSED_TOPIC_NOUL_MIN,
+    attentionNegativeConfidenceMin: PROPOSED_ATTENTION_NEGATIVE_CONFIDENCE_MIN,
+    fallbackTopicId,
+  };
+}
+
 export function readMonitorPolicy(): {
   scoring: ScoringPolicy;
   topicLabels: { id: string; label: string }[];
@@ -67,24 +82,62 @@ export function readMonitorPolicy(): {
   topicCountingApproved: boolean;
   highImpact: boolean;
 } {
+  return readMonitorPolicyForLens("customer_voice");
+}
+
+export function readMonitorPolicyForLens(lens: ProjectLens): {
+  scoring: ScoringPolicy;
+  topicLabels: { id: string; label: string }[];
+  topicQuestions: { id: string; instructions: string }[];
+  topicCountingApproved: boolean;
+  highImpact: boolean;
+} {
   const approvals = readJson<LaunchApprovals>("launch-approvals.json");
+  if (lens === "brand_media") {
+    const topics = readJson<TopicFile>("topic-labels-brand-media.json");
+    return {
+      scoring: scoringPolicyFromConfig(topics, approvals),
+      topicLabels: [],
+      topicQuestions: [],
+      topicCountingApproved: false,
+      highImpact: approvals.high_impact === true,
+    };
+  }
   const topics = readJson<TopicFile>("topic-labels.json");
   const fallbackTopicId = topics.fallbackId ?? null;
-  const approved = approvals.scoring_policy === true && approvals.topic_labels === true && topics.approved === true;
   return {
-    scoring: {
-      approved,
-      relevanceExcludeMax: PROPOSED_RELEVANCE_EXCLUDE_MAX,
-      relevanceIncludeMin: PROPOSED_RELEVANCE_INCLUDE_MIN,
-      sentimentConfidenceMin: PROPOSED_SENTIMENT_CONFIDENCE_MIN,
-      topicNoulMin: PROPOSED_TOPIC_NOUL_MIN,
-      attentionNegativeConfidenceMin: PROPOSED_ATTENTION_NEGATIVE_CONFIDENCE_MIN,
-      fallbackTopicId,
-    },
+    scoring: scoringPolicyFromConfig(topics, approvals),
     topicLabels: topicLabelsFromFile(topics.labels),
     topicQuestions: topicQuestionsFromFile(topics.labels, fallbackTopicId),
     topicCountingApproved: approvals.topic_counting === true,
     highImpact: approvals.high_impact === true,
+  };
+}
+
+export function lensDashboardCopy(lens: ProjectLens): {
+  topicsTitle: string;
+  topicsSubtitle: string;
+  topicsEmpty: string;
+  shareTitle: string;
+  shareSubtitle: string;
+} {
+  if (lens === "brand_media") {
+    return {
+      topicsTitle: "Topik teratas",
+      topicsSubtitle: "",
+      topicsEmpty:
+        "Daftar topik Merek & Media menunggu persetujuan. Sementara ini, lihat sentimen dan pangsa sebutan terkumpul.",
+      shareTitle: "Pangsa sebutan terkumpul",
+      shareSubtitle: "Bagian dari sebutan yang terkumpul (bukan total pasar)",
+    };
+  }
+  return {
+    topicsTitle: "Topik teratas",
+    topicsSubtitle:
+      "Satu sebutan dapat memiliki lebih dari satu topik; jumlah topik dapat melebihi jumlah sebutan.",
+    topicsEmpty: "Belum ada topik yang dapat ditampilkan.",
+    shareTitle: "Pangsa sebutan terkumpul",
+    shareSubtitle: "Bagian dari sebutan yang terkumpul (bukan total pasar)",
   };
 }
 

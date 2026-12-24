@@ -47,6 +47,15 @@ describe("approved scoring and Threads settings", () => {
     expect(topicLabels.fallbackId).toBe("lainnya");
   });
 
+  it("keeps brand-media topic labels unapproved with an empty list", () => {
+    const topicLabels = JSON.parse(
+      readFileSync(path.join(REPO_ROOT, "config/topic-labels-brand-media.json"), "utf8"),
+    ) as { approved?: boolean; fallbackId?: string | null; labels?: unknown[] };
+    expect(topicLabels.approved).toBe(false);
+    expect(topicLabels.fallbackId).toBeNull();
+    expect(topicLabels.labels).toEqual([]);
+  });
+
   it("readMonitorPolicy reports approved scoring with unchanged thresholds", () => {
     const policy = readMonitorPolicy();
     expect(policy.scoring.approved).toBe(true);

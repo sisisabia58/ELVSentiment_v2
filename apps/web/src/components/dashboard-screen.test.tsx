@@ -444,6 +444,42 @@ describe("pantau narrative on Ringkasan", () => {
   });
 });
 
+describe("lens-specific Ringkasan", () => {
+  it("shows brand-media empty topics copy and pangsa sebutan terkumpul", () => {
+    render(
+      <DashboardScreen
+        {...base}
+        brandName="QA"
+        projectId="p1"
+        outcome="succeeded"
+        lens="brand_media"
+        model={{ ...touchModel(), topics: [] }}
+        shareOfCollectedMentions={[{ source: "threads", count: 3, percent: 60 }]}
+        collection={null}
+      />,
+    );
+    expect(screen.getByText(/menunggu persetujuan/)).toBeTruthy();
+    expect(screen.getByText("Pangsa sebutan terkumpul")).toBeTruthy();
+    expect(screen.getByText(/Threads/)).toBeTruthy();
+  });
+
+  it("shows customer-voice topic labels when present", () => {
+    render(
+      <DashboardScreen
+        {...base}
+        brandName="QA"
+        projectId="p1"
+        outcome="succeeded"
+        lens="customer_voice"
+        model={touchModel()}
+        shareOfCollectedMentions={[{ source: "threads", count: 1, percent: 100 }]}
+        collection={null}
+      />,
+    );
+    expect(screen.getByText("harga")).toBeTruthy();
+  });
+});
+
 describe("text match summary", () => {
   it("shows the proposed text-match counts without claiming semantic verification", () => {
     render(

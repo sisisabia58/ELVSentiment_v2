@@ -230,7 +230,7 @@ def test_association_status_uses_explicit_hashtags_from_the_mention():
         next_cursor=None,
     )
     _sql, params = next((sql, params) for sql, params in tx.calls if "mention_keyword_associations" in sql)
-    assert params[7] == "literal_match"
+    assert params[8] == "literal_match"
 
 
 def test_conflicting_mention_unions_matched_variants_instead_of_keeping_only_the_first():
@@ -271,7 +271,7 @@ def test_association_status_is_literal_no_literal_or_unknown():
             next_cursor=None,
         )
         _sql, params = next((sql, params) for sql, params in tx.calls if "mention_keyword_associations" in sql)
-        assert params[7] == expected
+        assert params[8] == expected
 
 
 def test_scheduled_provenance_is_scrapeatlas_or_absent():

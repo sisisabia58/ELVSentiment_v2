@@ -1,5 +1,6 @@
 import { attentionDecision } from "../domain/attention";
 import { displayOf, type OwnerCorrection } from "../domain/display";
+import type { KeywordRole } from "../domain/keyword-role";
 import { failedScoring, routeJudgment, type ParsedJudgment, type ScoringPolicy } from "../domain/routing";
 import type { ReviewDestination } from "./search/review-result";
 import { initialsFrom } from "./format";
@@ -78,6 +79,8 @@ export type StoredMention = {
   attentionId: string | null;
   attentionUnread: boolean;
   associationStatuses: string[];
+  keywordRolesMatched: KeywordRole[];
+  matchedVariants: string[];
   triage?: { status: TriageStatus; judgment: TriageJudgment | null };
 };
 
@@ -113,6 +116,8 @@ export type PresentedMention = {
   sourcePostUnavailable: boolean;
   scoringStatus: StoredMention["scoringStatus"];
   textMatch: TextMatch;
+  keywordRolesMatched: KeywordRole[];
+  matchedVariants: string[];
   triage?: Triage;
 };
 
@@ -157,6 +162,8 @@ export function presentMention(row: StoredMention, policy: ScoringPolicy): Prese
     sourcePostUnavailable: row.sourcePostUnavailable,
     scoringStatus: row.scoringStatus,
     textMatch: textMatchOf(row.associationStatuses),
+    keywordRolesMatched: row.keywordRolesMatched,
+    matchedVariants: row.matchedVariants,
   };
 
   if (row.triage) {

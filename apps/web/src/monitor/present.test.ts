@@ -7,7 +7,10 @@ const row: StoredMention = {
   postedAt: "2026-01-01T00:00:00Z", collectedAt: "2026-01-01T00:00:00Z", scoringStatus: "pending",
   sourcePostUnavailable: false, readAt: null, relevanceNoul: null, sentiment: null, sentimentConfidence: null,
   topicNouls: [], correction: null, correctionAt: null, attentionId: null, attentionUnread: false,
-  associationStatuses: [], triage: { status: "pending", judgment: null },
+  associationStatuses: [],
+  keywordRolesMatched: [],
+  matchedVariants: [],
+  triage: { status: "pending", judgment: null },
 };
 const routedAt = "2026-11-26T00:00:00Z";
 function present(extra: Partial<StoredMention>) {

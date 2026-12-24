@@ -179,6 +179,9 @@ class PostgresStore:
                         continue
                     variant = mention["variant"]
                     intent = mention.get("intent") or getattr(variant, "intent", "phrase")
+                    keyword_role = mention.get("keyword_role") or getattr(
+                        variant, "keyword_role", "brand"
+                    )
                     self._conn.execute(
                         """
                         update mentions
@@ -204,12 +207,13 @@ class PostgresStore:
                             """
                             insert into mention_keyword_associations (
                               id, customer_id, project_id, mention_id, keyword_text, intent,
-                              route_id, source, status, collected_at
+                              keyword_role, route_id, source, status, collected_at
                             ) values (
-                              gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, %s, coalesce(%s, now())
+                              gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, %s, %s, coalesce(%s, now())
                             )
                             on conflict (mention_id, keyword_text, route_id) do update
                               set intent = excluded.intent,
+                                  keyword_role = excluded.keyword_role,
                                   status = excluded.status,
                                   collected_at = excluded.collected_at
                             """,
@@ -219,6 +223,7 @@ class PostgresStore:
                                 mention_id,
                                 str(variant),
                                 intent,
+                                keyword_role,
                                 route_id,
                                 source,
                                 status,

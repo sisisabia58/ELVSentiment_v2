@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Info } from "lucide-react";
-import { keywordLabel, parseKeyword, requestCount, type Keyword, type KeywordIntent } from "@/domain/keyword-intent";
+import { keywordLabel, parseKeyword, requestCount, type KeywordIntent } from "@/domain/keyword-intent";
+import { parseKeywordRole, roleLabel, type KeywordRole } from "@/domain/keyword-role";
 import { normalizeVariant } from "@/domain/variants";
 import { workingSources, type SourceCredentials, type SourceId } from "@/monitor/onboarding-draft";
 import type { ScheduleChoice } from "@/monitor/schedule-choice";
@@ -17,18 +18,21 @@ export function SettingsForm(props: {
   brandName: string;
   keywords: string[];
   keywordIntents?: Record<string, KeywordIntent>;
+  keywordRoles?: Record<string, KeywordRole>;
   sources: SourceId[];
   schedule: ScheduleChoice;
   credentials: SourceCredentials;
 }) {
   const [brand, setBrand] = useState(props.brandName);
-  const [keywords, setKeywords] = useState<Keyword[]>(() =>
+  const [keywords, setKeywords] = useState(() =>
     props.keywords.map((text) => ({
       text,
       intent: props.keywordIntents?.[text] ?? parseKeyword(text).intent,
+      role: props.keywordRoles?.[text] ?? ("brand" as KeywordRole),
     })),
   );
   const [draft, setDraft] = useState("");
+  const [roleDraft, setRoleDraft] = useState<KeywordRole>("brand");
   const [sources, setSources] = useState(workingSources(props.sources, props.credentials));
   const [schedule, setSchedule] = useState(props.schedule);
   const [message, setMessage] = useState<string | null>(null);
@@ -71,12 +75,31 @@ export function SettingsForm(props: {
                 className="inline-flex h-11 max-w-full items-center break-all rounded-full bg-info-bg px-3 text-sm text-primary"
                 onClick={() => setKeywords((current) => current.filter((item) => item.text !== keyword.text))}
               >
-                <span>{keywordLabel(keyword.intent)}: {keyword.text}</span> <span className="sr-only">hapus</span>
+                <span>
+                  {roleLabel(keyword.role)} · {keywordLabel(keyword.intent)}: {keyword.text}
+                </span>{" "}
+                <span className="sr-only">hapus</span>
               </button>
             </li>
           ))}
         </ul>
-        <div className="mt-3 flex min-w-0 max-w-full gap-2">
+        <div className="mt-3 flex min-w-0 max-w-full flex-wrap gap-2">
+          <label className="sr-only" htmlFor="keyword-role">
+            Peran kata kunci
+          </label>
+          <select
+            id="keyword-role"
+            aria-label="Peran kata kunci"
+            value={roleDraft}
+            onChange={(event) => setRoleDraft(parseKeywordRole(event.target.value))}
+            className="h-11 rounded-lg border border-input-border bg-surface px-3 text-sm"
+          >
+            {(["brand", "product", "spokesperson", "competitor"] as const).map((role) => (
+              <option key={role} value={role}>
+                {roleLabel(role)}
+              </option>
+            ))}
+          </select>
           <input aria-label="Variasi kata kunci" value={draft} onChange={(event) => setDraft(event.target.value)} className="h-11 w-0 min-w-0 flex-1 rounded-lg border border-input-border px-3 text-sm" />
           <button
             type="button"
@@ -89,7 +112,7 @@ export function SettingsForm(props: {
                 setError(duplicate ? "Variasi ini sudah ditambahkan." : "Masukkan variasi kata kunci.");
                 return;
               }
-              setKeywords((current) => [...current, { text, intent: parsed.intent }]);
+              setKeywords((current) => [...current, { text, intent: parsed.intent, role: roleDraft }]);
               setDraft("");
               setError(null);
             }}

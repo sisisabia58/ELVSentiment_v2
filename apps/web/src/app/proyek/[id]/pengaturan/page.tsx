@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { LogoutForm } from "@/components/logout-form";
 import { EmptyState, PageHeader } from "@/components/monitor/bits";
+import { LensSwitchField } from "@/components/monitor/lens-switch-field";
 import { SettingsForm } from "@/components/monitor/settings-form";
 import { Frame } from "@/components/monitor/shell";
 import { requireWorkspace } from "@/monitor/session-page";
@@ -30,11 +31,13 @@ async function Body({ params }: { params: Promise<{ id: string }> }) {
       ) : (
         <>
           <PageHeader title="Pengaturan proyek" subtitle={`Kata kunci, sumber, dan jadwal untuk ${project.name}.`} />
+          <LensSwitchField projectId={project.id} lens={workspace.lens} />
           <SettingsForm
             projectId={project.id}
             brandName={project.name}
             keywords={workspace.keywords}
             keywordIntents={workspace.keywordIntents}
+            keywordRoles={workspace.keywordRoles}
             sources={project.sources}
             schedule={project.schedule}
             credentials={workspace.credentials}

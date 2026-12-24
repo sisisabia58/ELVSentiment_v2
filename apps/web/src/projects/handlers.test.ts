@@ -45,6 +45,45 @@ describe("saveActiveVariants", () => {
   });
 });
 
+describe("keyword roles", () => {
+  it("persists competitor role and rejects competitor-only saves", async () => {
+    const db = pgliteQueryable(new PGlite());
+    await applyMigration(db);
+    const owner = await registerOwner(db, { email: "owner@example.com", password: "sandi-panjang" });
+    const project = await createProject(db, owner.customerId, "Kopi");
+    const rescore = async () => undefined;
+    const onlyCompetitor = await saveActiveVariants(
+      db,
+      owner.customerId,
+      project.projectId,
+      [{ text: "pesaing", intent: "phrase", role: "competitor" }],
+      rescore,
+    );
+    expect(onlyCompetitor).toMatchObject({ ok: false, reason: "competitor_only" });
+    const saved = await saveActiveVariants(
+      db,
+      owner.customerId,
+      project.projectId,
+      [
+        { text: "kopi", intent: "phrase", role: "brand" },
+        { text: "pesaing", intent: "phrase", role: "competitor" },
+      ],
+      rescore,
+    );
+    expect(saved).toMatchObject({ ok: true });
+    const roles = await withCustomer(db, owner.customerId, () =>
+      db.query<{ text: string; keyword_role: string }>(
+        "select text, keyword_role from keyword_variants where project_id = $1 and active order by text",
+        [project.projectId],
+      ),
+    );
+    expect(roles.rows).toEqual([
+      { text: "kopi", keyword_role: "brand" },
+      { text: "pesaing", keyword_role: "competitor" },
+    ]);
+  });
+});
+
 describe("latestProject", () => {
   it("returns null for a customer with no project", async () => {
     const db = pgliteQueryable(new PGlite());

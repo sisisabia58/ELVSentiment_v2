@@ -1,5 +1,6 @@
 import type { Queryable } from "../db/migrate";
 import type { OwnerCorrection } from "../domain/display";
+import { parseKeywordRole, type KeywordRole } from "../domain/keyword-role";
 import type { SourceId } from "./policy";
 import type { LegacySentiment, Sentiment, StoredMention, TriageJudgment, TriageStatus } from "./present";
 
@@ -48,6 +49,8 @@ type MentionSql = {
   attention_id: string | null;
   attention_unread: boolean | null;
   association_statuses: unknown;
+  keyword_roles_matched: unknown;
+  matched_variants: unknown;
   manual_destination: "attention" | "ambiguous" | null;
   routed_at: string | Date | null;
   pantau_filter_triage: boolean;
@@ -104,6 +107,8 @@ function toStored(row: MentionSql): StoredMention {
     manualRoute: row.manual_destination && row.routed_at
       ? { destination: row.manual_destination, routedAt: new Date(row.routed_at).toISOString() } : undefined,
     associationStatuses: asTextArray(row.association_statuses),
+    keywordRolesMatched: asTextArray(row.keyword_roles_matched).map((role) => parseKeywordRole(role)),
+    matchedVariants: asTextArray(row.matched_variants),
     triage: row.pantau_filter_triage ? { status: row.triage_status ?? "pending", judgment } : undefined,
   };
 }
@@ -115,12 +120,13 @@ export async function readStoredMentions(
 ): Promise<StoredMention[]> {
   const rows = await db.query<MentionSql>(
     `select m.id, m.source, m.excerpt, m.url, m.author, m.posted_at, m.collected_at, m.scoring_status,
-            m.source_post_unavailable, m.read_at,
+            m.matched_variants, m.source_post_unavailable, m.read_at,
             j.relevance_noul, j.sentiment, j.sentiment_confidence, j.topic_nouls,
             c.action, c.relevance as correction_relevance, c.sentiment as correction_sentiment,
             c.topics as correction_topics, c.created_at as correction_at,
             a.id as attention_id, a.unread as attention_unread,
-            assoc.statuses as association_statuses, p.pantau_filter_triage, tj.status as triage_status,
+            assoc.statuses as association_statuses, assoc.keyword_roles as keyword_roles_matched,
+            p.pantau_filter_triage, tj.status as triage_status,
             mr.destination as manual_destination, mr.routed_at,
             t.destination, t.origin, t.relevance_tier, t.sentiment as triage_sentiment,
             t.reason, t.issue_category, t.verified_excerpt
@@ -138,7 +144,8 @@ export async function readStoredMentions(
      left join owner_corrections c on c.mention_id = m.id and c.customer_id = m.customer_id
      left join attention_items a on a.mention_id = m.id and a.customer_id = m.customer_id
      left join lateral (
-       select array_agg(distinct a.status) as statuses
+       select array_agg(distinct a.status) as statuses,
+              array_agg(distinct a.keyword_role) filter (where a.status = 'literal_match') as keyword_roles
        from mention_keyword_associations a
        where a.mention_id = m.id and a.customer_id = m.customer_id
          and a.project_id = m.project_id and a.source = m.source

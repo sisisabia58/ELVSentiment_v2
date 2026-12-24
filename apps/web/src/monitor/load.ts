@@ -1,12 +1,22 @@
 import type { Queryable } from "../db/migrate";
 import { withCustomer } from "../db/migrate";
+import type { ProjectLens } from "../domain/lens";
+import { parseProjectLens } from "../domain/lens";
 import type { KeywordIntent } from "../domain/keyword-intent";
+import { parseKeywordRole, type KeywordRole } from "../domain/keyword-role";
 import { cariAiUiEnabled, cariSekarangEnabled } from "./search/feature";
 import type { ScheduleLimits } from "../projects/schedules";
 import { SCHEDULED_CAP_COPY, SCHEDULED_CAP_PARTIAL_COPY } from "../projects/dashboard-status";
 import { buildDashboard, type DashboardModel, type SourceKey } from "./dashboard";
 import { asSources, type SourceCredentials } from "./onboarding-draft";
-import { ALL_SOURCES, loadScheduledSourceAvailability, readMonitorPolicy, reviewTopicChoices, SOURCE_NAME, type SourceId } from "./policy";
+import {
+  ALL_SOURCES,
+  loadScheduledSourceAvailability,
+  readMonitorPolicyForLens,
+  reviewTopicChoices,
+  SOURCE_NAME,
+  type SourceId,
+} from "./policy";
 import { isOpenUncertain, presentMention, type PresentedMention } from "./present";
 import { readStoredMentions } from "./mention-store";
 import { parseRangeKey, type RangeKey } from "./range";
@@ -69,6 +79,8 @@ export type Workspace = {
   control: { manualBlocked: boolean; retryAt: string | null; lastSeenAt: string | null; inProgress: boolean };
   keywords: string[];
   keywordIntents: Record<string, KeywordIntent>;
+  keywordRoles: Record<string, KeywordRole>;
+  lens: ProjectLens;
   topicLabels: { id: string; label: string }[];
   topicCountingApproved: boolean;
   highImpact: boolean;
@@ -194,7 +206,6 @@ export async function loadWorkspace(
   limits: ScheduleLimits,
   isAdmin = false,
 ): Promise<Workspace> {
-  const policy = readMonitorPolicy();
   return withCustomer(db, customerId, async () => {
     const credentials = await loadScheduledSourceAvailability(db);
     const user = await db.query<{ email: string; display_name: string | null }>(
@@ -217,8 +228,9 @@ export async function loadWorkspace(
       last_collected_at: string | Date | null;
       keyword_count: number | string;
       pantau_filter_triage: boolean;
+      lens: string;
     }>(
-      `select p.id, p.brand_name, p.pantau_filter_triage, s.enabled_sources,
+      `select p.id, p.brand_name, p.pantau_filter_triage, p.lens, s.enabled_sources,
               sch.enabled, sch.interval_hours, sch.cadence, sch.daily_minute, sch.next_run_at, sch.last_collected_at,
               (select count(*) from keyword_variants k where k.project_id = p.id and k.active) as keyword_count
        from projects p
@@ -249,6 +261,9 @@ export async function loadWorkspace(
     const matched = requested ? (projects.find((item) => item.id === requested) ?? null) : (projects[0] ?? null);
     const projectMissing = requested.length > 0 && matched === null;
     const project = matched;
+    const projectLensRow = projectRows.rows.find((row) => row.id === project?.id);
+    const lens = parseProjectLens(projectLensRow?.lens);
+    const policy = readMonitorPolicyForLens(lens);
     if (!project) {
       return {
         email: account?.email ?? "",
@@ -267,6 +282,8 @@ export async function loadWorkspace(
         control: { manualBlocked: false, retryAt: null, lastSeenAt: null, inProgress: false },
         keywords: [],
         keywordIntents: {},
+        keywordRoles: {},
+        lens: "customer_voice",
         topicLabels: reviewTopicChoices(policy),
         topicCountingApproved: policy.topicCountingApproved,
         highImpact: policy.highImpact,
@@ -278,8 +295,8 @@ export async function loadWorkspace(
     }
     const mentions = (await readStoredMentions(db, customerId, { projectId: project.id }))
       .map((row) => presentMention(row, policy.scoring));
-    const keywordRows = await db.query<{ text: string; intent: KeywordIntent }>(
-      "select text, intent from keyword_variants where project_id = $1 and active order by created_at, text",
+    const keywordRows = await db.query<{ text: string; intent: KeywordIntent; keyword_role: string }>(
+      "select text, intent, keyword_role from keyword_variants where project_id = $1 and active order by created_at, text",
       [project.id],
     );
     const statusRows = await db.query<{
@@ -363,6 +380,10 @@ export async function loadWorkspace(
       },
       keywords: keywordRows.rows.map((row) => row.text),
       keywordIntents: Object.fromEntries(keywordRows.rows.map((row) => [row.text, row.intent])),
+      keywordRoles: Object.fromEntries(
+        keywordRows.rows.map((row) => [row.text, parseKeywordRole(row.keyword_role)]),
+      ),
+      lens,
       topicLabels: reviewTopicChoices(policy),
       topicCountingApproved: policy.topicCountingApproved,
       highImpact: policy.highImpact,

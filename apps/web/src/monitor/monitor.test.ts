@@ -45,6 +45,8 @@ function stored(overrides: Partial<StoredMention> = {}): StoredMention {
     attentionId: null,
     attentionUnread: false,
     associationStatuses: [],
+    keywordRolesMatched: [],
+    matchedVariants: [],
     ...overrides,
   };
 }
