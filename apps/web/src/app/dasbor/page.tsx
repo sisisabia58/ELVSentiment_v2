@@ -10,6 +10,7 @@ import { sourceStatusLines } from "@/monitor/source-status";
 import { collectionOutcome, readProjectCollection, sourceStateSummary } from "@/projects/dashboard-status";
 import { readLimits } from "@/projects/schedules";
 import { redirect } from "next/navigation";
+import { pantauNarrativeUiEnabled } from "@/monitor/pantau-narrative/feature";
 import { runNowAction } from "./actions";
 
 async function DashboardBody({
@@ -107,6 +108,7 @@ async function DashboardBody({
       sources={[...new Set(workspace.mentions.map((mention) => mention.source))]}
       triageEnabled={workspace.project.triageEnabled === true}
       hasOlderMentions={hasOlderMentions}
+      pantauNarrativeEnabled={pantauNarrativeUiEnabled()}
     />
   );
 }
