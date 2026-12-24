@@ -9,7 +9,7 @@ import { createProject } from "../projects/handlers";
 import { readLimits, saveSchedule } from "../projects/schedules";
 import { buildDashboard } from "./dashboard";
 import { cooldownClock, describeChange } from "./format";
-import { dashboardFor, jobPresentation, loadWorkspace, type Workspace } from "./load";
+import { dashboardFor, jobPresentation, loadWorkspace, workspaceSourcesPartial, type Workspace } from "./load";
 import { presentMention, type StoredMention } from "./present";
 import { jakartaDate, rangeWindow } from "./range";
 import { choiceLabel, nextDailyInstant, toPersist } from "./schedule-choice";
@@ -437,6 +437,39 @@ describe("truthful workspace source state", () => {
       ],
     } as Workspace;
     expect(dashboardFor(workspace, "7", "all", new Date()).partial).toBe(true);
+  });
+
+  it("does not mark partial when only google_news is unavailable", () => {
+    const workspace = {
+      ...({} as Workspace),
+      mentions: [],
+      topicLabels: [],
+      sources: [
+        { source: "x", state: "ready", detail: "ok", lastSuccessAt: "2026-11-01T00:00:00.000Z", configured: true },
+        { source: "threads", state: "ready", detail: "ok", lastSuccessAt: "2026-11-01T00:00:00.000Z", configured: true },
+        { source: "instagram", state: "ready", detail: "ok", lastSuccessAt: "2026-11-01T00:00:00.000Z", configured: true },
+        { source: "tiktok", state: "ready", detail: "ok", lastSuccessAt: "2026-11-01T00:00:00.000Z", configured: true },
+        { source: "youtube", state: "ready", detail: "ok", lastSuccessAt: "2026-11-01T00:00:00.000Z", configured: true },
+        { source: "google_news", state: "unavailable", detail: "", lastSuccessAt: null, configured: false },
+      ],
+    } as Workspace;
+    expect(workspaceSourcesPartial(workspace.sources)).toBe(false);
+    expect(dashboardFor(workspace, "7", "all", new Date()).partial).toBe(false);
+  });
+
+  it("filters the dashboard model to youtube when sumber=youtube", () => {
+    const now = new Date("2026-11-01T12:00:00.000Z");
+    const workspace = {
+      ...({} as Workspace),
+      mentions: [
+        presentMention(stored({ id: "y", source: "youtube", postedAt: "2026-11-01T00:00:00.000Z" }), approved),
+        presentMention(stored({ id: "t", source: "threads", postedAt: "2026-11-01T00:00:00.000Z" }), approved),
+      ],
+      topicLabels: [],
+      sources: [],
+    } as Workspace;
+    expect(dashboardFor(workspace, "7", "youtube", now).includedBucket).toBe(1);
+    expect(dashboardFor(workspace, "7", "all", now).includedBucket).toBe(2);
   });
 });
 

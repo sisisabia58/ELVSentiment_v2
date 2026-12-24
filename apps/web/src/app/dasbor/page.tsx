@@ -5,7 +5,8 @@ import { DashboardScreen } from "@/components/dashboard-screen";
 import { LogoutForm } from "@/components/logout-form";
 import { withCustomer } from "@/db/migrate";
 import { withClient } from "@/db/pg";
-import { dashboardFor, loadWorkspace, selectedSourcesReady, SOURCES_UNAVAILABLE_COPY } from "@/monitor/load";
+import { dashboardFor, loadWorkspace, selectedSourcesReady, SOURCES_UNAVAILABLE_COPY, workspaceSourcesPartial } from "@/monitor/load";
+import { parsePantauSourceFilter } from "@/monitor/source-filter";
 import { sourceStatusLines } from "@/monitor/source-status";
 import { collectionOutcome, readProjectCollection, sourceStateSummary } from "@/projects/dashboard-status";
 import { readLimits } from "@/projects/schedules";
@@ -60,8 +61,7 @@ async function DashboardBody({
   );
   const outcome = collectionOutcome({ hasProject: true, ...collection });
   const model = dashboardFor(workspace, filters.rentang, source || undefined, now);
-  const sourceKey =
-    source === "x" || source === "threads" || source === "instagram" || source === "tiktok" ? source : "all";
+  const sourceKey = parsePantauSourceFilter(source || undefined);
   const aggregateSnapshot =
     workspace.mentions.length > 0 || outcome !== "none"
       ? buildPantauAggregateSnapshot({
@@ -73,13 +73,7 @@ async function DashboardBody({
           variantRoles: workspace.keywordRoles,
           attentionUnread: model.attentionUnread,
           uncertainOpen: model.uncertainOpen,
-          partial: workspace.sources.some(
-            (item) =>
-              !item.configured ||
-              item.state === "unavailable" ||
-              item.state === "authorization_failed" ||
-              item.state === "rate_limited",
-          ),
+          partial: workspaceSourcesPartial(workspace.sources),
           showTopicCounts: workspace.topicLabels.length > 0,
         })
       : null;

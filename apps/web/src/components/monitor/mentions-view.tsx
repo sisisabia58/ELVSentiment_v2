@@ -3,6 +3,8 @@ import { LogoutForm } from "@/components/logout-form";
 import { formatNumber, formatRelative, formatWib, formatWibClock } from "@/monitor/format";
 import { storyOutletLabel } from "@/monitor/story-cluster";
 import { includedBucketMentions } from "@/monitor/window-counts";
+import { mentionMatchesPantauSourceFilter } from "@/monitor/source-filter";
+import { SOURCE_NAME, type SourceId } from "@/monitor/sources";
 import { projectHref } from "@/monitor/links";
 import { selectedSourcesReady, type Workspace } from "@/monitor/load";
 import type { PresentedMention, Sentiment } from "@/monitor/present";
@@ -235,6 +237,7 @@ function FilterBar(props: {
         <FilterChip href={href({ sumber: "threads", halaman: undefined })} current={props.source === "threads"} label="Threads" />
         <FilterChip href={href({ sumber: "instagram", halaman: undefined })} current={props.source === "instagram"} label="Instagram" />
         <FilterChip href={href({ sumber: "tiktok", halaman: undefined })} current={props.source === "tiktok"} label="TikTok" />
+        <FilterChip href={href({ sumber: "youtube", halaman: undefined })} current={props.source === "youtube"} label={SOURCE_NAME.youtube} />
       </div>
       {props.mode === "sebutan" ? (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sentimen">
@@ -274,9 +277,7 @@ function rowsFor(
     : (mention: PresentedMention) => mention.manualRoute?.routedAt ?? windowTimestamp(mention);
   const rows = workspace.mentions.filter((mention) => {
     if (!inWindow(timestamp(mention), start, end)) return false;
-    if (source === "x" || source === "threads" || source === "instagram" || source === "tiktok") {
-      if (mention.source !== source) return false;
-    }
+    if (!mentionMatchesPantauSourceFilter(mention.source as SourceId, source || undefined)) return false;
     if (sentiment && mention.sentiment !== sentiment) return false;
     if (mode === "perlu-perhatian") return mention.needsAttention;
     if (mode === "belum-yakin") return mention.bucket === "not_sure";

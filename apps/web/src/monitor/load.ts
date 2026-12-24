@@ -9,6 +9,7 @@ import type { ScheduleLimits } from "../projects/schedules";
 import { SCHEDULED_CAP_COPY, SCHEDULED_CAP_PARTIAL_COPY } from "../projects/dashboard-status";
 import { buildDashboard, type DashboardModel, type SourceKey } from "./dashboard";
 import { asSources, type SourceCredentials } from "./onboarding-draft";
+import { parsePantauSourceFilter } from "./source-filter";
 import { SCRAPEATLAS_SCHEDULED_SOURCES } from "./sources";
 import {
   ALL_SOURCES,
@@ -396,12 +397,20 @@ export async function loadWorkspace(
   });
 }
 
+export function workspaceSourcesPartial(sources: readonly SourceHealth[]): boolean {
+  return sources.some(
+    (item) =>
+      (SCRAPEATLAS_SCHEDULED_SOURCES as readonly string[]).includes(item.source) &&
+      (!item.configured ||
+        item.state === "unavailable" ||
+        item.state === "authorization_failed" ||
+        item.state === "rate_limited"),
+  );
+}
+
 export function dashboardFor(workspace: Workspace, rangeValue: string | undefined, sourceValue: string | undefined, now: Date): DashboardModel {
   const range: RangeKey = parseRangeKey(rangeValue);
-  const source: SourceKey =
-    sourceValue === "x" || sourceValue === "threads" || sourceValue === "instagram" || sourceValue === "tiktok"
-      ? sourceValue
-      : "all";
+  const source: SourceKey = parsePantauSourceFilter(sourceValue);
   const mentions = workspace.mentions;
   return buildDashboard({
     mentions,
@@ -411,13 +420,6 @@ export function dashboardFor(workspace: Workspace, rangeValue: string | undefine
     attentionUnread: mentions.filter((mention) => mention.attentionUnread).length,
     uncertainOpen: mentions.filter(isOpenUncertain).length,
     showTopicCounts: workspace.topicLabels.length > 0,
-    partial: workspace.sources.some(
-      (item) =>
-        (SCRAPEATLAS_SCHEDULED_SOURCES as readonly string[]).includes(item.source) &&
-        (!item.configured ||
-          item.state === "unavailable" ||
-          item.state === "authorization_failed" ||
-          item.state === "rate_limited"),
-    ),
+    partial: workspaceSourcesPartial(workspace.sources),
   });
 }

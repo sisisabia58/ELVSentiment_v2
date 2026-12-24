@@ -1,15 +1,11 @@
 import type { Queryable } from "@/db/migrate";
 import type { KeywordRole } from "../../domain/keyword-role";
 import type { SourceKey } from "../dashboard";
+import { parsePantauSourceFilter } from "../source-filter";
 import { parseRangeKey } from "../range";
 import type { PresentedMention } from "../present";
 import { buildPantauAggregateSnapshot } from "../pantau-snapshot";
 import { ensurePantauNarrative, type PantauNarrativeRow } from "./load";
-
-function sourceKey(value: string | undefined): SourceKey {
-  if (value === "x" || value === "threads" || value === "instagram" || value === "tiktok") return value;
-  return "all";
-}
 
 export async function preparePantauNarrativeState(
   db: Queryable,
@@ -26,7 +22,7 @@ export async function preparePantauNarrativeState(
   },
 ): Promise<PantauNarrativeRow> {
   const range = parseRangeKey(input.rangeValue);
-  const source = sourceKey(input.sourceValue);
+  const source: SourceKey = parsePantauSourceFilter(input.sourceValue);
   const keys = { range, source };
   const snapshot = buildPantauAggregateSnapshot({
     mentions: input.mentions,
@@ -44,5 +40,5 @@ export async function preparePantauNarrativeState(
 }
 
 export function narrativeKeys(rangeValue: string | undefined, sourceValue: string | undefined) {
-  return { range: parseRangeKey(rangeValue), source: sourceKey(sourceValue) };
+  return { range: parseRangeKey(rangeValue), source: parsePantauSourceFilter(sourceValue) };
 }
