@@ -32,7 +32,7 @@ function readBrandMediaTopicFile(): BrandMediaTopicFile {
   return readJson<BrandMediaTopicFile>("topic-labels-brand-media.json");
 }
 
-/** Sample list for lens QA only; production scoring stays off until `approved` is true. */
+/** Sample list for lens QA; scoring and counts use it while `approved` stays false. */
 export function brandMediaSampleTopicListActive(file: BrandMediaTopicFile = readBrandMediaTopicFile()): boolean {
   return file.sample === true && file.approved !== true && topicLabelsFromFile(file.labels).length > 0;
 }
@@ -72,9 +72,16 @@ function topicQuestionsFromFile(
   return questions;
 }
 
-function scoringPolicyFromConfig(topics: TopicFile, approvals: LaunchApprovals): ScoringPolicy {
+function scoringPolicyFromConfig(
+  topics: TopicFile,
+  approvals: LaunchApprovals,
+  options?: { sampleScoring?: boolean },
+): ScoringPolicy {
   const fallbackTopicId = topics.fallbackId ?? null;
-  const approved = approvals.scoring_policy === true && approvals.topic_labels === true && topics.approved === true;
+  const sampleScoring = options?.sampleScoring === true;
+  const approved = sampleScoring
+    ? approvals.scoring_policy === true
+    : approvals.scoring_policy === true && approvals.topic_labels === true && topics.approved === true;
   return {
     approved,
     relevanceExcludeMax: PROPOSED_RELEVANCE_EXCLUDE_MAX,
@@ -110,7 +117,7 @@ export function readMonitorPolicyForLens(lens: ProjectLens): {
     const fallbackTopicId = topics.fallbackId ?? null;
     const topicLabels = sampleActive ? topicLabelsFromFile(topics.labels) : [];
     return {
-      scoring: scoringPolicyFromConfig(topics, approvals),
+      scoring: scoringPolicyFromConfig(topics, approvals, { sampleScoring: sampleActive }),
       topicLabels,
       topicQuestions: sampleActive ? topicQuestionsFromFile(topics.labels, fallbackTopicId) : [],
       topicCountingApproved: sampleActive,

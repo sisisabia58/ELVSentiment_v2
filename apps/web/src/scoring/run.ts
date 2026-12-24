@@ -2,7 +2,7 @@ import type { Queryable } from "../db/migrate";
 import { routeJudgment } from "../domain/routing";
 import { buildSystemOneBody, parseSystemOne, scoreWithFallback, TYPESAFE_MODEL } from "../jev/client";
 import { isRetryable, postWithRetry, redactAuthorization, type JevError } from "../jev/retry";
-import { readMonitorPolicy } from "../monitor/policy";
+import { readMonitorPolicy, readMonitorPolicyForLens } from "../monitor/policy";
 import {
   claimPendingBatch,
   reclaimStaleClaims,
@@ -83,7 +83,6 @@ export async function scoreUnscoredMentions(db: Queryable, deps: ScoreDeps): Pro
   }
   if (deps.role === "web" && !deps.customerId) throw new Error("customer_required");
 
-  const monitor = deps.policy ?? readMonitorPolicy();
   const scopedToCustomer = deps.role === "web";
   await reclaimStaleClaims(db, scopedToCustomer ? deps.customerId : undefined);
   const claimed = await claimPendingBatch(db, deps.limit ?? 5, scopedToCustomer ? deps.customerId : undefined);
@@ -102,6 +101,7 @@ export async function scoreUnscoredMentions(db: Queryable, deps: ScoreDeps): Pro
     );
     if (!claimToken) continue;
     try {
+      const monitor = deps.policy ?? readMonitorPolicyForLens(mention.lens);
       const body = buildSystemOneBody({
         model: TYPESAFE_MODEL,
         brandName: mention.brandName,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildDashboard } from "./dashboard";
 import { buildTopicCrisisViews } from "./crisis-load";
 import {
   brandMediaSampleTopicListActive,
@@ -78,7 +79,50 @@ describe("readMonitorPolicyForLens", () => {
     expect(policy.topicLabels.map((label) => label.id)).toContain("reputasi");
     expect(policy.topicQuestions.length).toBe(policy.topicLabels.length);
     expect(policy.topicCountingApproved).toBe(true);
-    expect(policy.scoring.approved).toBe(false);
+    expect(policy.scoring.approved).toBe(true);
+    expect(policy.scoring.fallbackTopicId).toBe("lainnya");
+  });
+
+  it("routes a scored judgment onto a sample topic for Ringkasan counts", () => {
+    const policy = readMonitorPolicyForLens("brand_media");
+    const stored: StoredMention = {
+      id: "bm-score",
+      source: "threads",
+      excerpt: "Skandal merusak reputasi",
+      url: null,
+      author: "media",
+      postedAt: "2026-11-05T00:00:00.000Z",
+      collectedAt: "2026-11-05T00:05:00.000Z",
+      scoringStatus: "succeeded",
+      sourcePostUnavailable: false,
+      readAt: null,
+      relevanceNoul: 0.95,
+      sentiment: "negative",
+      sentimentConfidence: 0.92,
+      topicNouls: [{ id: "reputasi", noul: 0.88 }],
+      correction: null,
+      correctionAt: null,
+      attentionId: null,
+      attentionUnread: false,
+      associationStatuses: [],
+      keywordRolesMatched: ["brand"],
+      matchedVariants: ["merek"],
+    };
+    const mention = presentMention(stored, policy.scoring);
+    expect(mention.bucket).toBe("included");
+    expect(mention.topics).toEqual(["reputasi"]);
+
+    const model = buildDashboard({
+      mentions: [mention],
+      range: "7",
+      source: "all",
+      now: new Date("2026-11-07T12:00:00.000Z"),
+      attentionUnread: 0,
+      uncertainOpen: 0,
+      partial: false,
+      showTopicCounts: policy.topicLabels.length > 0,
+    });
+    expect(model.topics).toEqual([{ label: "reputasi", count: 1 }]);
   });
 
   it("uses sample dashboard copy instead of pending-approval empty state", () => {

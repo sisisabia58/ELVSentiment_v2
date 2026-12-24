@@ -1,6 +1,7 @@
 import type { Queryable } from "../db/migrate";
 import { withCustomer } from "../db/migrate";
 import type { ParsedJudgment } from "../domain/routing";
+import { parseProjectLens, type ProjectLens } from "../domain/lens";
 import type { OwnerCorrection } from "../domain/display";
 
 export type ClaimedMention = {
@@ -9,6 +10,7 @@ export type ClaimedMention = {
   projectId: string;
   excerpt: string;
   brandName: string;
+  lens: ProjectLens;
   attempts: number;
 };
 
@@ -149,19 +151,23 @@ async function claimRows(db: Queryable, limit: number, customerId?: string): Pro
   if (claimed.rows.length === 0) return [];
   const projectIds = [...new Set(claimed.rows.map((row) => row.project_id))];
   const placeholders = projectIds.map((_, index) => `$${index + 1}`).join(", ");
-  const brands = await db.query<{ id: string; brand_name: string }>(
-    `select id, brand_name from projects where id in (${placeholders})`,
+  const brands = await db.query<{ id: string; brand_name: string; lens: string }>(
+    `select id, brand_name, lens from projects where id in (${placeholders})`,
     projectIds,
   );
-  const brandById = new Map(brands.rows.map((row) => [row.id, row.brand_name]));
-  return claimed.rows.map((row) => ({
-    id: row.id,
-    customerId: row.customer_id,
-    projectId: row.project_id,
-    excerpt: row.excerpt,
-    brandName: brandById.get(row.project_id) ?? "",
-    attempts: Number(row.scoring_attempts),
-  }));
+  const projectById = new Map(brands.rows.map((row) => [row.id, row]));
+  return claimed.rows.map((row) => {
+    const project = projectById.get(row.project_id);
+    return {
+      id: row.id,
+      customerId: row.customer_id,
+      projectId: row.project_id,
+      excerpt: row.excerpt,
+      brandName: project?.brand_name ?? "",
+      lens: parseProjectLens(project?.lens),
+      attempts: Number(row.scoring_attempts),
+    };
+  });
 }
 
 export async function claimPendingBatch(db: Queryable, limit: number, customerId?: string): Promise<ClaimedMention[]> {
