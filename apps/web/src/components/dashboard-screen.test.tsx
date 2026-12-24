@@ -445,7 +445,40 @@ describe("pantau narrative on Ringkasan", () => {
 });
 
 describe("lens-specific Ringkasan", () => {
-  it("shows brand-media empty topics copy and pangsa sebutan terkumpul", () => {
+  it("shows brand-media sample topic copy and pangsa sebutan terkumpul", () => {
+    render(
+      <DashboardScreen
+        {...base}
+        brandName="QA"
+        projectId="p1"
+        outcome="succeeded"
+        lens="brand_media"
+        model={{ ...touchModel(), topics: [{ label: "Reputasi merek", count: 2 }] }}
+        shareOfCollectedMentions={[{ source: "threads", count: 3, percent: 60 }]}
+        collection={null}
+        topicLabelsEmpty={false}
+        crisisRows={[
+          {
+            topicId: "reputasi",
+            topicLabel: "Reputasi merek",
+            level: "normal",
+            waspadaRule: { type: "negative_count", threshold: 3, window_days: 7 },
+            crisisRule: { type: "negative_count", threshold: 5, window_days: 7 },
+            manualStatus: null,
+            evidenceIds: [],
+            ruleSummary: "≥3 sebutan negatif dalam 7 hari",
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText(/belum disetujui/)).toBeTruthy();
+    expect(screen.getAllByText("Reputasi merek").length).toBeGreaterThan(0);
+    expect(screen.getByText(/bukan keputusan AI/)).toBeTruthy();
+    expect(screen.getByText("Pangsa sebutan terkumpul")).toBeTruthy();
+    expect(screen.getByText(/Threads/)).toBeTruthy();
+  });
+
+  it("shows sample empty-range copy when brand-media topic counts are zero", () => {
     render(
       <DashboardScreen
         {...base}
@@ -456,11 +489,11 @@ describe("lens-specific Ringkasan", () => {
         model={{ ...touchModel(), topics: [] }}
         shareOfCollectedMentions={[{ source: "threads", count: 3, percent: 60 }]}
         collection={null}
+        topicLabelsEmpty={false}
       />,
     );
-    expect(screen.getByText(/menunggu persetujuan/)).toBeTruthy();
-    expect(screen.getByText("Pangsa sebutan terkumpul")).toBeTruthy();
-    expect(screen.getByText(/Threads/)).toBeTruthy();
+    expect(screen.getByText(/Belum ada topik dalam rentang ini/)).toBeTruthy();
+    expect(screen.getByText(/belum disetujui/)).toBeTruthy();
   });
 
   it("shows customer-voice topic labels when present", () => {

@@ -1,5 +1,37 @@
 {
   "approved": false,
-  "fallbackId": null,
-  "labels": []
+  "sample": true,
+  "fallbackId": "lainnya",
+  "labels": [
+    {
+      "id": "reputasi",
+      "label": "Reputasi merek",
+      "instructions": "The mention is about brand reputation, trust, scandal, or public perception of the brand."
+    },
+    {
+      "id": "kampanye",
+      "label": "Kampanye & iklan",
+      "instructions": "The mention is about advertising, marketing campaigns, sponsorships, or brand communications."
+    },
+    {
+      "id": "produk",
+      "label": "Isu produk & layanan",
+      "instructions": "The mention is about product quality, recalls, features, or service delivery attributed to the brand."
+    },
+    {
+      "id": "juru_bicara",
+      "label": "Kepemimpinan & juru bicara",
+      "instructions": "The mention is about executives, founders, spokespeople, or leadership statements."
+    },
+    {
+      "id": "csr",
+      "label": "CSR & lingkungan",
+      "instructions": "The mention is about corporate social responsibility, sustainability, or community programs."
+    },
+    {
+      "id": "media",
+      "label": "Liputan & editorial",
+      "instructions": "The mention is news coverage, press angles, or media framing about the brand."
+    }
+  ]
 }
