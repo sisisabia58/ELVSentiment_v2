@@ -409,6 +409,7 @@ export function dashboardFor(workspace: Workspace, rangeValue: string | undefine
     now,
     attentionUnread: mentions.filter((mention) => mention.attentionUnread).length,
     uncertainOpen: mentions.filter(isOpenUncertain).length,
+    showTopicCounts: workspace.topicLabels.length > 0,
     partial: workspace.sources.some(
       (item) =>
         !item.configured ||

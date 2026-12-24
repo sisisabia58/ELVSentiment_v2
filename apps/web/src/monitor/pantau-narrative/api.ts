@@ -22,6 +22,7 @@ export async function preparePantauNarrativeState(
     sourceValue: string | undefined;
     now: Date;
     variantRoles?: Readonly<Record<string, KeywordRole>>;
+    showTopicCounts?: boolean;
   },
 ): Promise<PantauNarrativeRow> {
   const range = parseRangeKey(input.rangeValue);
@@ -37,6 +38,7 @@ export async function preparePantauNarrativeState(
     uncertainOpen: input.mentions.filter((mention) => mention.bucket === "not_sure").length,
     partial: false,
     variantRoles: input.variantRoles,
+    showTopicCounts: input.showTopicCounts,
   });
   return ensurePantauNarrative(db, customerId, projectId, keys, snapshot);
 }

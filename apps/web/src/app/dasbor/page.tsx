@@ -80,6 +80,7 @@ async function DashboardBody({
               item.state === "authorization_failed" ||
               item.state === "rate_limited",
           ),
+          showTopicCounts: workspace.topicLabels.length > 0,
         })
       : null;
   const sourceState = sourceStateSummary(workspace.sources);

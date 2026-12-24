@@ -90,6 +90,8 @@ export function buildDashboard(input: {
   attentionUnread: number;
   uncertainOpen: number;
   partial: boolean;
+  /** When false, Ringkasan hides topic counts (e.g. Merek & Media pending topic approval). */
+  showTopicCounts?: boolean;
 }): DashboardModel {
   const window = rangeWindow(input.range, input.now);
   const current = includedIn(input.mentions, window.start, window.end, input.source);
@@ -144,8 +146,10 @@ export function buildDashboard(input: {
   });
 
   const topicCounts = new Map<string, number>();
-  for (const mention of currentIncluded) {
-    for (const topic of mention.topics) topicCounts.set(topic, (topicCounts.get(topic) ?? 0) + 1);
+  if (input.showTopicCounts !== false) {
+    for (const mention of currentIncluded) {
+      for (const topic of mention.topics) topicCounts.set(topic, (topicCounts.get(topic) ?? 0) + 1);
+    }
   }
   const topics = [...topicCounts.entries()]
     .map(([label, count]) => ({ label, count }))

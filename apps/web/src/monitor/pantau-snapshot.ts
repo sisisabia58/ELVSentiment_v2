@@ -55,6 +55,7 @@ export function buildPantauAggregateSnapshot(input: {
   uncertainOpen?: number;
   partial?: boolean;
   variantRoles?: Readonly<Record<string, KeywordRole>>;
+  showTopicCounts?: boolean;
 }): PantauAggregateSnapshotV1 {
   const dashboard = buildDashboard({
     mentions: input.mentions,
@@ -64,6 +65,7 @@ export function buildPantauAggregateSnapshot(input: {
     attentionUnread: input.attentionUnread ?? 0,
     uncertainOpen: input.uncertainOpen ?? 0,
     partial: input.partial ?? false,
+    showTopicCounts: input.showTopicCounts,
   });
   const included = includedBucketMentions(
     input.mentions,
