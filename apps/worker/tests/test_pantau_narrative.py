@@ -3,8 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from sentiment_monitor.gemini import DemoGemini, GeminiError, GeminiResult, ScriptedGemini
+from sentiment_monitor.gemini import DemoGemini, GeminiError, GeminiResult, ScriptedGemini, build_generation_body
 from sentiment_monitor.pantau_narrative import (
+    PANTAU_NARRATIVE_SCHEMA,
     generate_pantau_narrative,
     validate_narrative_numbers,
 )
@@ -32,6 +33,21 @@ def matching_body(snapshot: dict) -> dict:
             "shareOfCollectedMentions": snapshot["shareOfCollectedMentions"],
         },
     }
+
+
+def test_pantau_narrative_gemini_response_schema_is_live_compatible():
+    body = build_generation_body(
+        system="sistem",
+        user="snapshot",
+        schema=PANTAU_NARRATIVE_SCHEMA,
+        max_output_tokens=2048,
+    )
+    encoded = json.dumps(body["generationConfig"]["responseSchema"])
+    for banned in ("additionalProperties", "$ref", '"const"', "anyOf", "oneOf"):
+        assert banned not in encoded
+    score = body["generationConfig"]["responseSchema"]["properties"]["angka"]["properties"]["score"]
+    assert score["type"] == "integer"
+    assert score["nullable"] is True
 
 
 def test_validate_narrative_numbers_rejects_drift():

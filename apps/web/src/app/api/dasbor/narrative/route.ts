@@ -5,8 +5,9 @@ import { withClient } from "@/db/pg";
 import { preparePantauNarrativeState } from "@/monitor/pantau-narrative/api";
 import { pantauNarrativeUiEnabled } from "@/monitor/pantau-narrative/feature";
 import { loadWorkspace } from "@/monitor/load";
-import { ownsProject } from "@/projects/handlers";
 import { readLimits } from "@/projects/schedules";
+
+export const dynamic = "force-dynamic";
 
 function errorResponse(status: number, error: string): Response {
   return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
@@ -29,12 +30,11 @@ export async function GET(request: Request): Promise<Response> {
     } catch {
       return { kind: "auth" as const };
     }
-    if (!(await ownsProject(db, customerId, projectId))) return { kind: "missing" as const };
     const workspace = await withCustomer(db, customerId, () =>
       loadWorkspace(db, customerId, projectId, now, readLimits()),
     );
     const project = workspace.project;
-    if (!project) return { kind: "missing" as const };
+    if (workspace.projectMissing || !project) return { kind: "missing" as const };
     const row = await withCustomer(db, customerId, () =>
       preparePantauNarrativeState(db, customerId, projectId, {
         brandName: project.name,

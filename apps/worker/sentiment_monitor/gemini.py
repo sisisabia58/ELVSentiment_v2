@@ -424,6 +424,36 @@ def _response_json(payload: Mapping[str, Any]) -> dict[str, Any]:
     return parsed
 
 
+def _sanitize_gemini_schema(node: Mapping[str, Any]) -> dict[str, Any]:
+    """Drop OpenAPI fields the live Gemini responseSchema endpoint rejects."""
+    copied: dict[str, Any] = {}
+    for key, value in node.items():
+        if key in {"additionalProperties", "minItems", "maxItems"}:
+            continue
+        if key == "type" and isinstance(value, list):
+            non_null = [item for item in value if item != "null"]
+            if non_null:
+                copied["type"] = non_null[0]
+            if "null" in value:
+                copied["nullable"] = True
+            continue
+        if key == "properties" and isinstance(value, Mapping):
+            props = {
+                str(name): _sanitize_gemini_schema(child) if isinstance(child, Mapping) else child
+                for name, child in value.items()
+            }
+            copied["properties"] = props
+            continue
+        if key == "items" and isinstance(value, Mapping):
+            copied["items"] = _sanitize_gemini_schema(value)
+            continue
+        if isinstance(value, Mapping):
+            copied[key] = _sanitize_gemini_schema(value)
+        else:
+            copied[key] = value
+    return copied
+
+
 def _with_property_ordering(schema: Mapping[str, Any]) -> dict[str, Any]:
     """Gemini's responseSchema accepts an object once its properties are ordered.
 
@@ -482,7 +512,7 @@ def build_generation_body(
         "contents": [{"role": "user", "parts": [{"text": user}]}],
         "generationConfig": {
             "responseMimeType": "application/json",
-            "responseSchema": _with_property_ordering(schema),
+            "responseSchema": _with_property_ordering(_sanitize_gemini_schema(schema)),
             "maxOutputTokens": max_output_tokens,
         },
     }

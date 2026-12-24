@@ -62,6 +62,43 @@ describe("GET /api/dasbor/narrative", () => {
     });
   });
 
+  it("returns 404 when the project belongs to another tenant", async () => {
+    const other = await registerOwner(hoisted.db!, {
+      email: "other-narrative@example.com",
+      password: "sandi-panjang",
+    });
+    const otherToken = (await openSession(hoisted.db!, other.userId, other.customerId)).token;
+    hoisted.token = otherToken;
+    const response = await call(`proyek=${projectId}&rentang=7`);
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "not_found" });
+  });
+
+  it("returns failed narrative state for the signed-in owner", async () => {
+    hoisted.token = ownerToken;
+    const customerId = (
+      await hoisted.db!.query<{ customer_id: string }>("select customer_id from projects where id = $1", [projectId])
+    ).rows[0].customer_id;
+    await withCustomer(hoisted.db!, customerId, async () => {
+      await hoisted.db!.query(
+        `insert into pantau_narratives (
+           project_id, customer_id, range_key, source_key, snapshot_hash, snapshot_json, status, failure_code
+         ) values ($1, $2, '7', 'all', 'h', '{"version":1}'::jsonb, 'failed', 'provider_unavailable')
+         on conflict (project_id, range_key, source_key) do update
+         set status = excluded.status, failure_code = excluded.failure_code, generated_json = null`,
+        [projectId, customerId],
+      );
+    });
+    const response = await call(`proyek=${projectId}&rentang=7`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      status: "failed",
+      failureCode: "provider_unavailable",
+      displayBody: null,
+      reviewedAt: null,
+    });
+  });
+
   it("returns done display body after worker update", async () => {
     hoisted.token = ownerToken;
     const customerId = (
