@@ -10,6 +10,7 @@ import { selectedSourcesReady, type Workspace } from "@/monitor/load";
 import type { PresentedMention, Sentiment } from "@/monitor/present";
 import { ISSUE_CATEGORY_LABEL, SENTIMENT_LABEL, TRIAGE_STATUS_LABEL, UNCERTAIN_LABEL } from "@/monitor/present";
 import { inWindow, parseRangeKey, rangeWindow, windowTimestamp } from "@/monitor/range";
+import { competitorKeywords, mentionMatchesEntityFilter, parseEntitasFilter } from "@/monitor/entity-attribution";
 import { TEXT_MATCH_LABEL, textMatchCounts } from "@/monitor/relevance";
 import { emptyCollectionBody } from "@/monitor/copy";
 import { EmptyState, ManualRouteTag, PageHeader, Panel, SentimentTag, SourceMark } from "./bits";
@@ -29,6 +30,9 @@ export function MentionsScreen(props: {
   sentiment?: string;
   query: string;
   reviewId?: string;
+  topik?: string;
+  entitas?: string;
+  kataKunci?: string;
 }) {
   const projectId = props.workspace.project?.id ?? null;
   const rangeKey = parseRangeKey(props.range);
@@ -36,7 +40,12 @@ export function MentionsScreen(props: {
   const includedBucket = includedBucketMentions(props.workspace.mentions, window.start, window.end, props.source).length;
   const showMixed = props.workspace.mentions.some((mention) => mention.sentiment === "mixed");
   const sentiment = props.sentiment === "positive" || props.sentiment === "neutral" || props.sentiment === "negative" || (showMixed && props.sentiment === "mixed") ? props.sentiment : "";
-  const rows = rowsFor(props.workspace, props.mode, props.source, sentiment, window.start, window.end);
+  const entitas = parseEntitasFilter(props.entitas);
+  const rows = rowsFor(props.workspace, props.mode, props.source, sentiment, window.start, window.end, {
+    topik: props.topik ?? "",
+    entitas,
+    kataKunci: props.kataKunci ?? "",
+  });
   const searched = props.query
     ? rows.filter((row) => row.excerpt.toLocaleLowerCase("id-ID").includes(props.query.toLocaleLowerCase("id-ID")))
     : rows;
@@ -46,12 +55,22 @@ export function MentionsScreen(props: {
   const review = props.reviewId ? props.workspace.mentions.find((mention) => mention.id === props.reviewId) ?? null : null;
   const textMatch = textMatchCounts(searched);
   const missingReview = Boolean(props.reviewId) && !review;
-  const filtersActive = Boolean(props.query) || Boolean(props.source) || Boolean(sentiment) || rangeKey !== "7";
+  const filtersActive =
+    Boolean(props.query) ||
+    Boolean(props.source) ||
+    Boolean(sentiment) ||
+    Boolean(props.topik) ||
+    Boolean(entitas) ||
+    Boolean(props.kataKunci) ||
+    rangeKey !== "7";
   const listHref = projectHref(pathFor(props.mode), projectId, {
     rentang: rangeKey,
     sumber: props.source || undefined,
     sentimen: sentiment || undefined,
     q: props.query || undefined,
+    topik: props.topik || undefined,
+    entitas: entitas || undefined,
+    kata_kunci: props.kataKunci || undefined,
     halaman: page > 1 ? String(page) : undefined,
   });
   const title = props.mode === "sebutan" ? "Sebutan" : props.mode === "perlu-perhatian" ? "Perlu perhatian" : "Belum yakin";
@@ -135,12 +154,12 @@ export function MentionsScreen(props: {
                 {totalPages > 1 ? (
                   <div className="mt-3 flex gap-3 text-sm">
                     {page > 1 ? (
-                      <Link href={projectHref(pathFor(props.mode), projectId, { ...filterParams(props, rangeKey, sentiment), halaman: String(page - 1) })} className="font-medium text-primary">
+                      <Link href={projectHref(pathFor(props.mode), projectId, { ...filterParams(props, rangeKey, sentiment, entitas), halaman: String(page - 1) })} className="font-medium text-primary">
                         Sebelumnya
                       </Link>
                     ) : null}
                     {page < totalPages ? (
-                      <Link href={projectHref(pathFor(props.mode), projectId, { ...filterParams(props, rangeKey, sentiment), halaman: String(page + 1) })} className="font-medium text-primary">
+                      <Link href={projectHref(pathFor(props.mode), projectId, { ...filterParams(props, rangeKey, sentiment, entitas), halaman: String(page + 1) })} className="font-medium text-primary">
                         Berikutnya
                       </Link>
                     ) : null}
@@ -179,15 +198,19 @@ function pathFor(mode: "sebutan" | "perlu-perhatian" | "belum-yakin"): string {
 }
 
 function filterParams(
-  props: { source: string; query: string },
+  props: { source: string; query: string; topik?: string; entitas?: string; kataKunci?: string },
   rangeKey: string,
   sentiment: string,
+  entitas: "" | "merek" | "pesaing",
 ): Record<string, string | undefined> {
   return {
     rentang: rangeKey,
     sumber: props.source || undefined,
     sentimen: sentiment || undefined,
     q: props.query || undefined,
+    topik: props.topik || undefined,
+    entitas: entitas || undefined,
+    kata_kunci: props.kataKunci || undefined,
   };
 }
 
@@ -264,6 +287,20 @@ function FilterChip(props: { href: string; current: boolean; label: string }) {
   );
 }
 
+function mentionMatchesTopik(
+  mention: PresentedMention,
+  topik: string,
+  topicLabels: readonly { id: string; label: string }[],
+): boolean {
+  if (!topik) return true;
+  if (mention.topics.includes(topik)) return true;
+  const byLabel = topicLabels.find((topic) => topic.label === topik);
+  if (byLabel && mention.topics.includes(byLabel.id)) return true;
+  const byId = topicLabels.find((topic) => topic.id === topik);
+  if (byId && mention.topics.includes(byId.id)) return true;
+  return false;
+}
+
 function rowsFor(
   workspace: Workspace,
   mode: "sebutan" | "perlu-perhatian" | "belum-yakin",
@@ -271,6 +308,7 @@ function rowsFor(
   sentiment: Sentiment | "",
   start: Date,
   end: Date,
+  drilldown: { topik: string; entitas: "" | "merek" | "pesaing"; kataKunci: string },
 ): PresentedMention[] {
   const timestamp = mode === "sebutan"
     ? windowTimestamp
@@ -281,6 +319,19 @@ function rowsFor(
     if (sentiment && mention.sentiment !== sentiment) return false;
     if (mode === "perlu-perhatian") return mention.needsAttention;
     if (mode === "belum-yakin") return mention.bucket === "not_sure";
+    if (!mentionMatchesTopik(mention, drilldown.topik, workspace.topicLabels)) return false;
+    if (drilldown.kataKunci && !(mention.matchedVariants ?? []).includes(drilldown.kataKunci)) return false;
+    if (
+      drilldown.entitas &&
+      !mentionMatchesEntityFilter(
+        mention,
+        drilldown.entitas,
+        workspace.keywordRoles,
+        competitorKeywords(workspace.keywordRoles),
+      )
+    ) {
+      return false;
+    }
     return mention.bucket === "included" || mention.bucket === "pending" || mention.bucket === "failed" || mention.bucket === "policy_unapproved";
   });
   if (mode !== "sebutan") {

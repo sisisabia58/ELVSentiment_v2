@@ -7,6 +7,7 @@ import {
   CircleHelp,
   Database,
   FolderKanban,
+  GitCompareArrows,
   History,
   LayoutDashboard,
   Menu,
@@ -44,6 +45,7 @@ export function WorkspaceShell(props: {
   uncertain: number;
   searchEnabled?: boolean;
   aiEnabled?: boolean;
+  comparisonEnabled?: boolean;
   admin?: boolean;
   logout?: ReactNode;
   children: ReactNode;
@@ -78,6 +80,14 @@ export function WorkspaceShell(props: {
   const counts = { attention: props.attention, uncertain: props.uncertain };
   const searchEnabled = props.searchEnabled ?? false;
   const aiEnabled = props.aiEnabled ?? false;
+  const comparisonEnabled = props.comparisonEnabled ?? false;
+  const navItems = [
+    ...NAV.slice(0, 2),
+    ...(comparisonEnabled
+      ? [{ href: "/banding", label: "Banding", icon: GitCompareArrows, count: null as null }]
+      : []),
+    ...NAV.slice(2),
+  ];
   const nav = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
       {searchEnabled ? (
@@ -159,10 +169,13 @@ export function WorkspaceShell(props: {
         ) : (
           <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground">PANTAU</p>
         )}
-        {NAV.map((item, index) => {
+        {navItems.map((item, index) => {
           const Icon = item.icon;
           const active = props.active === item.href;
-          const section = index === 4 ? <p className="px-3 pb-1 pt-4 text-[11px] font-semibold tracking-wide text-muted-foreground">KELOLA</p> : null;
+          const section =
+            item.href === "/pengumpulan" ? (
+              <p className="px-3 pb-1 pt-4 text-[11px] font-semibold tracking-wide text-muted-foreground">KELOLA</p>
+            ) : null;
           const count = item.count ? counts[item.count] : null;
           return (
             <div key={item.href}>
@@ -293,6 +306,7 @@ export function Frame(props: {
     mentions: { manualRoute?: PresentedManualRoute; attentionUnread: boolean; bucket: string; confirmed: boolean; corrected: boolean }[];
     cariEnabled?: boolean;
     cariAiEnabled?: boolean;
+    comparisonEnabled?: boolean;
     isAdmin?: boolean;
   };
   logout?: ReactNode;
@@ -313,6 +327,7 @@ export function Frame(props: {
       uncertain={uncertain}
       searchEnabled={props.workspace.cariEnabled ?? false}
       aiEnabled={props.workspace.cariAiEnabled ?? false}
+      comparisonEnabled={props.workspace.comparisonEnabled ?? false}
       admin={props.workspace.isAdmin ?? false}
       logout={props.logout}
     >

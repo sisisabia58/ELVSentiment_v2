@@ -19,6 +19,7 @@ import {
   SOURCE_NAME,
   type SourceId,
 } from "./policy";
+import { hasCompetitorKeyword } from "./entity-attribution";
 import { isOpenUncertain, presentMention, type PresentedMention } from "./present";
 import { readStoredMentions } from "./mention-store";
 import { parseRangeKey, type RangeKey } from "./range";
@@ -89,6 +90,7 @@ export type Workspace = {
   credentials: SourceCredentials;
   cariEnabled?: boolean;
   cariAiEnabled?: boolean;
+  comparisonEnabled?: boolean;
   isAdmin?: boolean;
 };
 
@@ -292,6 +294,7 @@ export async function loadWorkspace(
         credentials,
         cariEnabled,
         cariAiEnabled,
+        comparisonEnabled: false,
         isAdmin,
       };
     }
@@ -392,6 +395,9 @@ export async function loadWorkspace(
       credentials,
       cariEnabled,
       cariAiEnabled,
+      comparisonEnabled: hasCompetitorKeyword(
+        Object.fromEntries(keywordRows.rows.map((row) => [row.text, parseKeywordRole(row.keyword_role)])),
+      ),
       isAdmin,
     };
   });

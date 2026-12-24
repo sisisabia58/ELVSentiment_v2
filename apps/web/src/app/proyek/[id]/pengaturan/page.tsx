@@ -5,12 +5,31 @@ import { EmptyState, PageHeader } from "@/components/monitor/bits";
 import { LensSwitchField } from "@/components/monitor/lens-switch-field";
 import { SettingsForm } from "@/components/monitor/settings-form";
 import { Frame } from "@/components/monitor/shell";
+import { sessionCustomerId } from "@/auth/request-session";
+import { withClient } from "@/db/pg";
+import { buildTopicCrisisViews } from "@/monitor/crisis-load";
+import { defaultTopicRules } from "@/monitor/crisis-policy";
 import { requireWorkspace } from "@/monitor/session-page";
+import { CrisisRulesForm } from "@/components/monitor/crisis-rules-form";
+import { loadProjectTopicCrisis } from "@/projects/crisis-handlers";
 
 async function Body({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { workspace } = await requireWorkspace(id);
   const project = workspace.project?.id === id ? workspace.project : null;
+  const customerId = await sessionCustomerId();
+  const crisisInitial =
+    project && customerId && defaultTopicRules()
+      ? await withClient(async (db) => {
+          const stored = await loadProjectTopicCrisis(db, customerId, project.id);
+          return buildTopicCrisisViews({
+            mentions: workspace.mentions,
+            topicLabels: workspace.topicLabels,
+            stored,
+            windowEnd: new Date(),
+          });
+        })
+      : [];
   return (
     <Frame active="/proyek" workspace={workspace} logout={<LogoutForm />}>
       {!project ? (
@@ -42,6 +61,18 @@ async function Body({ params }: { params: Promise<{ id: string }> }) {
             schedule={project.schedule}
             credentials={workspace.credentials}
           />
+          {project ? (
+            <CrisisRulesForm
+              projectId={project.id}
+              topics={workspace.topicLabels}
+              initial={crisisInitial.map((row) => ({
+                topicId: row.topicId,
+                waspadaRule: row.waspadaRule,
+                crisisRule: row.crisisRule,
+                manualStatus: row.manualStatus,
+              }))}
+            />
+          ) : null}
         </>
       )}
     </Frame>

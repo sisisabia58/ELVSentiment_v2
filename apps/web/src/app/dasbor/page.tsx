@@ -12,7 +12,9 @@ import { collectionOutcome, readProjectCollection, sourceStateSummary } from "@/
 import { readLimits } from "@/projects/schedules";
 import { redirect } from "next/navigation";
 import { pantauNarrativeUiEnabled } from "@/monitor/pantau-narrative/feature";
+import { buildTopicCrisisViews } from "@/monitor/crisis-load";
 import { buildPantauAggregateSnapshot } from "@/monitor/pantau-snapshot";
+import { loadProjectTopicCrisis } from "@/projects/crisis-handlers";
 import { runNowAction } from "./actions";
 
 async function DashboardBody({
@@ -79,6 +81,14 @@ async function DashboardBody({
       : null;
   const sourceState = sourceStateSummary(workspace.sources);
   const hasOlderMentions = !source && model.range !== "90" && workspace.mentions.length > 0 && model.textMatch.candidates === 0;
+  const crisisStored = await withClient((db) => loadProjectTopicCrisis(db, customerId, projectId));
+  const crisisRows = buildTopicCrisisViews({
+    mentions: workspace.mentions,
+    topicLabels: workspace.topicLabels,
+    stored: crisisStored,
+    windowEnd: now,
+    source: sourceKey === "all" ? undefined : sourceKey,
+  });
 
   async function runNow(): Promise<{ ok: boolean; error?: string }> {
     "use server";
@@ -129,6 +139,9 @@ async function DashboardBody({
       pantauNarrativeEnabled={pantauNarrativeUiEnabled()}
       lens={workspace.lens}
       shareOfCollectedMentions={aggregateSnapshot?.shareOfCollectedMentions}
+      crisisRows={crisisRows}
+      comparisonEnabled={workspace.comparisonEnabled}
+      topicLabelsEmpty={workspace.topicLabels.length === 0}
     />
   );
 }

@@ -15,6 +15,8 @@ import { ChangeLine, EmptyState, PageHeader, Panel, ScoreValue, SentimentTag, So
 import { CompositionChart, TrendChart, VolumeChart } from "./monitor/charts";
 import { RunButton } from "./monitor/run-button";
 import { WorkspaceShell } from "./monitor/shell";
+import type { TopicCrisisView } from "@/monitor/crisis-load";
+import { CrisisStatusPanel } from "./monitor/crisis-status-panel";
 import { DashboardNarrativeSlot } from "./monitor/dashboard-narrative-slot";
 import { TextMatchSummary } from "./monitor/text-match-summary";
 
@@ -63,6 +65,9 @@ export function DashboardScreen(props: {
   pantauNarrativeEnabled?: boolean;
   lens?: ProjectLens;
   shareOfCollectedMentions?: { source: string; count: number; percent: number }[];
+  crisisRows?: TopicCrisisView[];
+  comparisonEnabled?: boolean;
+  topicLabelsEmpty?: boolean;
 }) {
   const copy = lensDashboardCopy(props.lens ?? "customer_voice");
   const stale =
@@ -97,6 +102,7 @@ export function DashboardScreen(props: {
       searchEnabled={props.cariEnabled ?? false}
       aiEnabled={props.cariAiEnabled ?? false}
       admin={props.isAdmin ?? false}
+      comparisonEnabled={props.comparisonEnabled ?? false}
     >
       <div className="mx-auto w-full max-w-[1320px] px-4 pb-28 pt-5 lg:px-8 lg:pt-8">
         <PageHeader
@@ -288,6 +294,13 @@ export function DashboardScreen(props: {
                 </Panel>
               </div>
             ) : null}
+            <CrisisStatusPanel
+              projectId={projectId}
+              topicsEmpty={props.topicLabelsEmpty === true}
+              topicsEmptyCopy={copy.topicsEmpty}
+              rows={props.crisisRows ?? []}
+              range={range}
+            />
             {props.model ? (
               <div className="grid min-w-0 gap-4 lg:grid-cols-2 xl:grid-cols-3 lg:gap-5">
                 <Panel title="Jumlah sebutan dinilai">
