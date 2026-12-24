@@ -130,7 +130,7 @@ function TopicCrisisEditor(props: {
         </select>
       </label>
       {message ? <p className="mt-2 text-sm text-danger">{message}</p> : null}
-      <motionSave
+      <CrisisSaveActions
         pending={pending}
         onSaveRules={() => {
           const rules = buildRules();
@@ -179,7 +179,7 @@ function TopicCrisisEditor(props: {
   );
 }
 
-function motionSave(props: {
+function CrisisSaveActions(props: {
   pending: boolean;
   onSaveRules: () => void;
   onClearOverride: () => void;
