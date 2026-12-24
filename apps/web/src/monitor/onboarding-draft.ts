@@ -30,19 +30,12 @@ export type OnboardingDraftFields = {
   importSearchPosts?: boolean;
 };
 
-export type SourceCredentials = {
-  x: boolean;
-  threads: boolean;
-  instagram?: boolean;
-  tiktok?: boolean;
-};
+export type SourceCredentials = Partial<Record<SourceId, boolean>>;
 
 export function asSources(value: unknown): SourceId[] {
   if (!Array.isArray(value)) return [];
-  return value.filter(
-    (item): item is SourceId =>
-      item === "x" || item === "threads" || item === "instagram" || item === "tiktok",
-  );
+  const allowed = new Set<SourceId>(ALL_SOURCES);
+  return value.filter((item): item is SourceId => typeof item === "string" && allowed.has(item as SourceId));
 }
 
 export function listedKeywords(candidates: readonly string[], selected: readonly string[]): string[] {

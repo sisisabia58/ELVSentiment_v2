@@ -9,7 +9,7 @@ import { createProject } from "../projects/handlers";
 import { readLimits, saveSchedule } from "../projects/schedules";
 import { buildDashboard } from "./dashboard";
 import { cooldownClock, describeChange } from "./format";
-import { dashboardFor, jobPresentation, loadWorkspace, type Workspace } from "./load";
+import { dashboardFor, jobPresentation, loadWorkspace, workspaceSourcesPartial, type Workspace } from "./load";
 import { presentMention, type StoredMention } from "./present";
 import { jakartaDate, rangeWindow } from "./range";
 import { choiceLabel, nextDailyInstant, toPersist } from "./schedule-choice";
@@ -47,6 +47,7 @@ function stored(overrides: Partial<StoredMention> = {}): StoredMention {
     associationStatuses: [],
     keywordRolesMatched: [],
     matchedVariants: [],
+    storyOutletCount: 1,
     ...overrides,
   };
 }
@@ -179,6 +180,8 @@ describe("workspace loader", () => {
     expect(workspace.mentions).toHaveLength(1);
     expect(workspace.mentions[0]?.sentiment).toBe("positive");
     expect(workspace.sources.map((source) => source.state)).toEqual([
+      "unavailable",
+      "unavailable",
       "unavailable",
       "unavailable",
       "unavailable",
@@ -399,7 +402,12 @@ describe("truthful workspace source state", () => {
       const workspace = await loadWorkspace(db, owner.customerId, project.projectId, new Date(), readLimits());
       const threads = workspace.sources.find((item) => item.source === "threads");
       expect(threads).toMatchObject({ configured: true, state: "untested", detail: "", lastSuccessAt: null });
-      expect(workspace.sources.every((item) => item.configured && item.state === "untested")).toBe(true);
+      const scheduled = workspace.sources.filter((item) => item.source !== "google_news");
+      expect(scheduled.every((item) => item.configured && item.state === "untested")).toBe(true);
+      expect(workspace.sources.find((item) => item.source === "google_news")).toMatchObject({
+        configured: false,
+        state: "unavailable",
+      });
       expect(dashboardFor(workspace, "7", "all", new Date()).partial).toBe(false);
       await db.query("update provider_settings set provider = 'off' where platform = 'x'");
       const disabled = await loadWorkspace(db, owner.customerId, project.projectId, new Date(), readLimits());
@@ -418,14 +426,50 @@ describe("truthful workspace source state", () => {
     const workspace = {
       ...({} as Workspace),
       mentions: [],
+      topicLabels: [],
       sources: [
         { source: "x", state: "ready", detail: "ok", lastSuccessAt: "2026-11-01T00:00:00.000Z", configured: true },
         { source: "threads", state: "authorization_failed", detail: "threads_http_401", lastSuccessAt: "2026-10-01T00:00:00.000Z", configured: true },
         { source: "instagram", state: "untested", detail: "", lastSuccessAt: null, configured: true },
         { source: "tiktok", state: "unavailable", detail: "", lastSuccessAt: null, configured: false },
+        { source: "youtube", state: "ready", detail: "ok", lastSuccessAt: "2026-11-01T00:00:00.000Z", configured: true },
+        { source: "google_news", state: "unavailable", detail: "", lastSuccessAt: null, configured: false },
       ],
     } as Workspace;
     expect(dashboardFor(workspace, "7", "all", new Date()).partial).toBe(true);
+  });
+
+  it("does not mark partial when only google_news is unavailable", () => {
+    const workspace = {
+      ...({} as Workspace),
+      mentions: [],
+      topicLabels: [],
+      sources: [
+        { source: "x", state: "ready", detail: "ok", lastSuccessAt: "2026-11-01T00:00:00.000Z", configured: true },
+        { source: "threads", state: "ready", detail: "ok", lastSuccessAt: "2026-11-01T00:00:00.000Z", configured: true },
+        { source: "instagram", state: "ready", detail: "ok", lastSuccessAt: "2026-11-01T00:00:00.000Z", configured: true },
+        { source: "tiktok", state: "ready", detail: "ok", lastSuccessAt: "2026-11-01T00:00:00.000Z", configured: true },
+        { source: "youtube", state: "ready", detail: "ok", lastSuccessAt: "2026-11-01T00:00:00.000Z", configured: true },
+        { source: "google_news", state: "unavailable", detail: "", lastSuccessAt: null, configured: false },
+      ],
+    } as Workspace;
+    expect(workspaceSourcesPartial(workspace.sources)).toBe(false);
+    expect(dashboardFor(workspace, "7", "all", new Date()).partial).toBe(false);
+  });
+
+  it("filters the dashboard model to youtube when sumber=youtube", () => {
+    const now = new Date("2026-11-01T12:00:00.000Z");
+    const workspace = {
+      ...({} as Workspace),
+      mentions: [
+        presentMention(stored({ id: "y", source: "youtube", postedAt: "2026-11-01T00:00:00.000Z" }), approved),
+        presentMention(stored({ id: "t", source: "threads", postedAt: "2026-11-01T00:00:00.000Z" }), approved),
+      ],
+      topicLabels: [],
+      sources: [],
+    } as Workspace;
+    expect(dashboardFor(workspace, "7", "youtube", now).includedBucket).toBe(1);
+    expect(dashboardFor(workspace, "7", "all", now).includedBucket).toBe(2);
   });
 });
 

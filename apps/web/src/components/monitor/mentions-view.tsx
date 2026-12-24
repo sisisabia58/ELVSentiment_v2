@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { LogoutForm } from "@/components/logout-form";
 import { formatNumber, formatRelative, formatWib, formatWibClock } from "@/monitor/format";
+import { storyOutletLabel } from "@/monitor/story-cluster";
 import { includedBucketMentions } from "@/monitor/window-counts";
+import { mentionMatchesPantauSourceFilter } from "@/monitor/source-filter";
+import { SOURCE_NAME, type SourceId } from "@/monitor/sources";
 import { projectHref } from "@/monitor/links";
 import { selectedSourcesReady, type Workspace } from "@/monitor/load";
 import type { PresentedMention, Sentiment } from "@/monitor/present";
@@ -234,6 +237,7 @@ function FilterBar(props: {
         <FilterChip href={href({ sumber: "threads", halaman: undefined })} current={props.source === "threads"} label="Threads" />
         <FilterChip href={href({ sumber: "instagram", halaman: undefined })} current={props.source === "instagram"} label="Instagram" />
         <FilterChip href={href({ sumber: "tiktok", halaman: undefined })} current={props.source === "tiktok"} label="TikTok" />
+        <FilterChip href={href({ sumber: "youtube", halaman: undefined })} current={props.source === "youtube"} label={SOURCE_NAME.youtube} />
       </div>
       {props.mode === "sebutan" ? (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sentimen">
@@ -273,9 +277,7 @@ function rowsFor(
     : (mention: PresentedMention) => mention.manualRoute?.routedAt ?? windowTimestamp(mention);
   const rows = workspace.mentions.filter((mention) => {
     if (!inWindow(timestamp(mention), start, end)) return false;
-    if (source === "x" || source === "threads" || source === "instagram" || source === "tiktok") {
-      if (mention.source !== source) return false;
-    }
+    if (!mentionMatchesPantauSourceFilter(mention.source as SourceId, source || undefined)) return false;
     if (sentiment && mention.sentiment !== sentiment) return false;
     if (mode === "perlu-perhatian") return mention.needsAttention;
     if (mode === "belum-yakin") return mention.bucket === "not_sure";
@@ -309,6 +311,9 @@ function MentionLine(props: { mention: PresentedMention; now: string; href: stri
           {mention.read ? <span> · Dibaca</span> : <span> · Belum dibaca</span>}
         </p>
         <p className="mt-1 line-clamp-2 text-sm leading-6">{mention.excerpt}</p>
+        {storyOutletLabel(mention.storyOutletCount) ? (
+          <p className="mt-1 text-xs text-muted-foreground">{storyOutletLabel(mention.storyOutletCount)}</p>
+        ) : null}
         <div className="mt-2 flex flex-wrap gap-1.5">
           <SentimentTag sentiment={mention.sentiment} />
           {mention.manualRoute ? <ManualRouteTag destination={mention.manualRoute.destination} /> : null}

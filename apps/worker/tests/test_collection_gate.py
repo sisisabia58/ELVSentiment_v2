@@ -41,13 +41,13 @@ _ROWS = [
     (False, "shared_operator", True, "yes", "yes", 2, set()),
     (False, "shared_operator", False, "yes", "yes", 2, set()),
     (True, "per_customer", True, "yes", "yes", 2, set()),
-    (True, "shared_operator", False, "no", "yes", 0, {"x", "threads", "instagram", "tiktok"}),
-    (True, "shared_operator", False, "yes", "yes", 0, {"x", "threads", "instagram", "tiktok"}),
+    (True, "shared_operator", False, "no", "yes", 0, {"x", "threads", "instagram", "tiktok", "youtube"}),
+    (True, "shared_operator", False, "yes", "yes", 0, {"x", "threads", "instagram", "tiktok", "youtube"}),
     (True, "shared_operator", False, "no", "no", 0, set()),
     (True, "shared_operator", False, "yes", "no", 0, set()),
-    (True, "shared_operator", True, "no", "yes", 0, {"x", "threads", "instagram", "tiktok"}),
+    (True, "shared_operator", True, "no", "yes", 0, {"x", "threads", "instagram", "tiktok", "youtube"}),
     (True, "shared_operator", True, "yes", "no", 0, set()),
-    (True, "shared_operator", True, "yes", "yes", 0, {"x", "threads", "instagram", "tiktok"}),
+    (True, "shared_operator", True, "yes", "yes", 0, {"x", "threads", "instagram", "tiktok", "youtube"}),
     (True, "shared_operator", True, "no", "no", 0, set()),
     (True, "shared_operator", True, "blank", "blank", 0, set()),
 ]
@@ -79,7 +79,7 @@ def test_atlas_api_key_enables_all_monitoring_sources_when_credential_policy_app
 
     allowed = collect_once.sources_allowed(root, {"SCRAPEATLAS_API_KEY": "sc-live-key"})
 
-    assert allowed == {"x", "threads", "instagram", "tiktok"}
+    assert allowed == {"x", "threads", "instagram", "tiktok", "youtube"}
 
 
 def test_scrapeatlas_x_uses_the_shared_budget_instead_of_direct_x_approval(tmp_path) -> None:
@@ -87,7 +87,7 @@ def test_scrapeatlas_x_uses_the_shared_budget_instead_of_direct_x_approval(tmp_p
 
     allowed = collect_once.sources_allowed(root, {"SCRAPEATLAS_API_KEY": "sc-token"})
 
-    assert allowed == {"x", "threads", "instagram", "tiktok"}
+    assert allowed == {"x", "threads", "instagram", "tiktok", "youtube"}
 
 
 class _LoopWorld:

@@ -293,7 +293,7 @@ def test_scheduled_provenance_is_scrapeatlas_or_absent():
         assert "source_provider" in sql
         assert "official_x" not in sql
         assert "scrapecreators" not in sql
-        return params[-1]
+        return params[-2]
 
     scrapeatlas = {**MENTION, "source_provider": "scrapeatlas"}
     assert inserted_provider(scrapeatlas) == "scrapeatlas"

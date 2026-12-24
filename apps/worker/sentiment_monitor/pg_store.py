@@ -1,6 +1,7 @@
 from contextlib import nullcontext
 
 from sentiment_monitor.relevance import literal_match_status
+from sentiment_monitor.story_cluster import story_cluster_key
 
 
 class CommitOutcomeUnknown(Exception):
@@ -133,14 +134,82 @@ class PostgresStore:
                     self._conn.execute("begin")
                 self._conn.execute("select set_config('app.customer_id', %s::text, true)", (str(customer_id),))
                 for mention in mentions:
+                    cluster_key = None
+                    if source == "google_news":
+                        cluster_key = story_cluster_key(
+                            title=mention.get("title"),
+                            url=mention.get("url"),
+                            excerpt=mention.get("excerpt") or "",
+                        )
+                        if cluster_key:
+                            merged = self._conn.execute(
+                                """
+                                update mentions
+                                set story_outlet_count = story_outlet_count + 1,
+                                    matched_variants = (
+                                      select array_agg(distinct value)
+                                      from unnest(matched_variants || %s::text[]) as value
+                                    )
+                                where customer_id = %s and project_id = %s and story_cluster_key = %s
+                                returning id
+                                """,
+                                ([mention["variant"]], customer_id, project_id, cluster_key),
+                            )
+                            mention_id = _first_id(merged)
+                            if mention_id is not None:
+                                variant = mention["variant"]
+                                intent = mention.get("intent") or getattr(variant, "intent", "phrase")
+                                keyword_role = mention.get("keyword_role") or getattr(
+                                    variant, "keyword_role", "brand"
+                                )
+                                route_ids = mention.get("route_ids") or [
+                                    mention.get("route_id") or f"{source}.keyword"
+                                ]
+                                status = literal_match_status(
+                                    mention.get("excerpt") or "",
+                                    str(variant),
+                                    intent,
+                                    hashtags=mention.get("hashtags"),
+                                )
+                                for route_id in dict.fromkeys(route_ids):
+                                    self._conn.execute(
+                                        """
+                                        insert into mention_keyword_associations (
+                                          id, customer_id, project_id, mention_id, keyword_text, intent,
+                                          keyword_role, route_id, source, status, collected_at
+                                        ) values (
+                                          gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, %s, %s, coalesce(%s, now())
+                                        )
+                                        on conflict (mention_id, keyword_text, route_id) do update
+                                          set intent = excluded.intent,
+                                              keyword_role = excluded.keyword_role,
+                                              status = excluded.status,
+                                              collected_at = excluded.collected_at
+                                        """,
+                                        (
+                                            customer_id,
+                                            project_id,
+                                            mention_id,
+                                            str(variant),
+                                            intent,
+                                            keyword_role,
+                                            route_id,
+                                            source,
+                                            status,
+                                            mention.get("collected_at"),
+                                        ),
+                                    )
+                                continue
                     inserted = self._conn.execute(
                         """
                         insert into mentions (
                           id, customer_id, project_id, source, external_id, excerpt, url, author,
                           posted_at, collected_at, matched_variants, scoring_status,
-                          pantau_title, pantau_hashtags, source_provider
+                          pantau_title, pantau_hashtags, source_provider,
+                          story_cluster_key, story_outlet_count
                         ) values (
-                          gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, %s, now(), %s, 'pending', %s, %s, %s
+                          gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, %s, now(), %s, 'pending', %s, %s, %s,
+                          %s, 1
                         )
                         on conflict (customer_id, project_id, source, external_id) do nothing
                         returning id
@@ -158,6 +227,7 @@ class PostgresStore:
                             mention.get("title"),
                             list(mention.get("hashtags") or ()),
                             scheduled_source_provider(mention.get("source_provider")),
+                            cluster_key,
                         ),
                     )
                     saved += _returned_rows(inserted)

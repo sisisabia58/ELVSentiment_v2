@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 from typing import Mapping
 
+from sentiment_monitor.scheduled_sources import SCRAPEATLAS_SCHEDULED_SOURCES
+
 
 def _read_json(path: Path) -> dict[str, object]:
     with path.open("r", encoding="utf-8") as handle:
@@ -26,7 +28,7 @@ def sources_allowed(root: Path, env: Mapping[str, str]) -> set[str]:
         return set()
 
     if str(env.get("SCRAPEATLAS_API_KEY") or "").strip():
-        return {"x", "threads", "instagram", "tiktok"}
+        return set(SCRAPEATLAS_SCHEDULED_SOURCES)
     return set()
 
 

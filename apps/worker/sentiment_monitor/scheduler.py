@@ -24,13 +24,14 @@ from sentiment_monitor.providers.capabilities import DEFAULT_SETTINGS
 from sentiment_monitor.providers.fetch import fetch_platform
 from sentiment_monitor.providers.http import urlopen as safe_urlopen
 from sentiment_monitor.providers.settings import load_provider_settings
+from sentiment_monitor.scheduled_sources import SCHEDULED_SOURCE_IDS
 from sentiment_monitor.sources.normalization import CollectionProviderError
 
 # Asia/Jakarta is a fixed UTC+7 offset. The daily schedule uses that civil
 # minute, not "24 hours after the worker happened to tick".
 JAKARTA = timezone(timedelta(hours=7))
 
-ALL_SOURCES = ("x", "threads", "instagram", "tiktok")
+ALL_SOURCES = SCHEDULED_SOURCE_IDS
 
 CLAIM_SQL = """
 select id, customer_id, project_id, kind
@@ -1148,8 +1149,15 @@ def serve(
     heartbeat_log_seconds=None,
     fetch_instagram: Callable[[str], Any] | None = None,
     fetch_tiktok: Callable[[str], Any] | None = None,
+    fetch_youtube: Callable[[str], Any] | None = None,
 ) -> None:
-    fetchers = {"threads": fetch_threads, "instagram": fetch_instagram, "tiktok": fetch_tiktok, "x": fetch_x}
+    fetchers = {
+        "threads": fetch_threads,
+        "instagram": fetch_instagram,
+        "tiktok": fetch_tiktok,
+        "x": fetch_x,
+        "youtube": fetch_youtube,
+    }
     if monotonic is None:
         monotonic = time.monotonic
     interval = _heartbeat_log_seconds(heartbeat_log_seconds)
@@ -1440,4 +1448,5 @@ if __name__ == "__main__":
         fetch_threads=partial(scheduled_fetch, "threads"),
         fetch_instagram=partial(scheduled_fetch, "instagram"),
         fetch_tiktok=partial(scheduled_fetch, "tiktok"),
+        fetch_youtube=partial(scheduled_fetch, "youtube"),
     )
