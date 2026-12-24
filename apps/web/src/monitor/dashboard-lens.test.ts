@@ -39,6 +39,8 @@ function stored(): StoredMention {
     associationStatuses: [],
     keywordRolesMatched: ["brand"],
     matchedVariants: ["kopi"],
+    storyOutletCount: 1,
+    negativeTriggerPhrases: [],
   };
 }
 

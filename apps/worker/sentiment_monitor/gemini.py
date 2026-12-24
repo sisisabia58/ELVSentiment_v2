@@ -698,6 +698,17 @@ class DemoGemini:
                 0,
                 0.0,
             )
+        if kwargs.get("purpose") == "negative_trigger_phrases":
+            from sentiment_monitor.negative_trigger_phrases import demo_phrases_from_text
+
+            user = kwargs.get("user") if isinstance(kwargs.get("user"), str) else ""
+            try:
+                payload = json.loads(user)
+            except json.JSONDecodeError:
+                payload = {}
+            post_text = payload.get("post_text") if isinstance(payload.get("post_text"), str) else ""
+            phrases = demo_phrases_from_text(post_text)
+            return GeminiResult({"phrases": phrases}, "demo", 0, 0, 0.0)
         if kwargs.get("purpose") == "question":
             user = kwargs.get("user") if isinstance(kwargs.get("user"), str) else ""
             citations: list[str] = []

@@ -8,6 +8,7 @@ import os
 import re
 
 from sentiment_monitor.gemini import GeminiError, _run_short
+from sentiment_monitor.negative_trigger_phrases import persist_triage_trigger_phrases
 from sentiment_monitor.intent import Keyword
 from sentiment_monitor.opencode import OpenCodeClient, create_opencode
 from sentiment_monitor.providers.canonical import text_relevance
@@ -318,6 +319,7 @@ def _complete(conn, job, decision):
             ) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """, (job["mention_id"], job["customer_id"], job["project_id"], *astuple(decision))
         )
+        persist_triage_trigger_phrases(conn, job["mention_id"], job["customer_id"], decision)
 
 
 def _fail(conn, job, error: GeminiError, attempts: int) -> None:

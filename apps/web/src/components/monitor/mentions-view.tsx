@@ -13,7 +13,7 @@ import { inWindow, parseRangeKey, rangeWindow, windowTimestamp } from "@/monitor
 import { competitorKeywords, mentionMatchesEntityFilter, parseEntitasFilter } from "@/monitor/entity-attribution";
 import { TEXT_MATCH_LABEL, textMatchCounts } from "@/monitor/relevance";
 import { emptyCollectionBody } from "@/monitor/copy";
-import { EmptyState, ManualRouteTag, PageHeader, Panel, SentimentTag, SourceMark } from "./bits";
+import { EmptyState, ManualRouteTag, NegativeTriggerPhrases, PageHeader, Panel, SentimentTag, SourceMark } from "./bits";
 import { ReviewForm } from "./review-form";
 import { Frame } from "./shell";
 import { TextMatchSummary } from "./text-match-summary";
@@ -362,6 +362,7 @@ function MentionLine(props: { mention: PresentedMention; now: string; href: stri
           {mention.read ? <span> · Dibaca</span> : <span> · Belum dibaca</span>}
         </p>
         <p className="mt-1 line-clamp-2 text-sm leading-6">{mention.excerpt}</p>
+        <NegativeTriggerPhrases phrases={mention.negativeTriggerPhrases} compact />
         {storyOutletLabel(mention.storyOutletCount) ? (
           <p className="mt-1 text-xs text-muted-foreground">{storyOutletLabel(mention.storyOutletCount)}</p>
         ) : null}

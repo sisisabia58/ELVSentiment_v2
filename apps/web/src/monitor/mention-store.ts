@@ -64,6 +64,7 @@ type MentionSql = {
   verified_excerpt: string | null;
   story_outlet_count: number;
   story_cluster_key: string | null;
+  negative_trigger_phrases: string[] | null;
 };
 
 function toStored(row: MentionSql): StoredMention {
@@ -113,6 +114,7 @@ function toStored(row: MentionSql): StoredMention {
     matchedVariants: asTextArray(row.matched_variants),
     storyOutletCount: Number(row.story_outlet_count ?? 1),
     storyClusterKey: row.story_cluster_key,
+    negativeTriggerPhrases: asTextArray(row.negative_trigger_phrases),
     triage: row.pantau_filter_triage ? { status: row.triage_status ?? "pending", judgment } : undefined,
   };
 }
@@ -133,7 +135,8 @@ export async function readStoredMentions(
             p.pantau_filter_triage, tj.status as triage_status,
             mr.destination as manual_destination, mr.routed_at,
             t.destination, t.origin, t.relevance_tier, t.sentiment as triage_sentiment,
-            t.reason, t.issue_category, t.verified_excerpt, m.story_outlet_count, m.story_cluster_key
+            t.reason, t.issue_category, t.verified_excerpt, m.story_outlet_count, m.story_cluster_key,
+            m.negative_trigger_phrases
      from mentions m
      join projects p on p.id = m.project_id and p.customer_id = m.customer_id
      left join pantau_manual_routes mr

@@ -39,6 +39,7 @@ function stored(overrides: Partial<StoredMention> = {}): StoredMention {
     keywordRolesMatched: [],
     matchedVariants: [],
     storyOutletCount: 3,
+    negativeTriggerPhrases: [],
     ...overrides,
   };
 }

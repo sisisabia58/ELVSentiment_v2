@@ -60,6 +60,7 @@ const base: PresentedMention = {
   keywordRolesMatched: ["brand"],
   matchedVariants: ["kopi"],
   storyOutletCount: 1,
+  negativeTriggerPhrases: ["mahal"],
 };
 
 describe("sebutan drill-down filters", () => {
