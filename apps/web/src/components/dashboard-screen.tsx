@@ -13,7 +13,7 @@ import { ChangeLine, EmptyState, PageHeader, Panel, ScoreValue, SentimentTag, So
 import { CompositionChart, TrendChart, VolumeChart } from "./monitor/charts";
 import { RunButton } from "./monitor/run-button";
 import { WorkspaceShell } from "./monitor/shell";
-import { PantauNarrativePanel } from "./monitor/pantau-narrative-panel";
+import { DashboardNarrativeSlot } from "./monitor/dashboard-narrative-slot";
 import { TextMatchSummary } from "./monitor/text-match-summary";
 
 function sourceStateText(state: string): string {
@@ -200,7 +200,7 @@ export function DashboardScreen(props: {
               />
             ) : null}
             {projectId && props.pantauNarrativeEnabled ? (
-              <PantauNarrativePanel
+              <DashboardNarrativeSlot
                 projectId={projectId}
                 range={range}
                 source={props.source}

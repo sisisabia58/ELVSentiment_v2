@@ -25,7 +25,10 @@ export function PantauNarrativePanel(props: { projectId: string; range: string; 
     if (!props.enabled) return;
     const params = new URLSearchParams({ proyek: props.projectId, rentang: props.range });
     if (props.source) params.set("sumber", props.source);
-    const response = await fetch(`/api/dasbor/narrative?${params.toString()}`, { cache: "no-store" });
+    const response = await fetch(`/api/dasbor/narrative?${params.toString()}`, {
+      cache: "no-store",
+      credentials: "same-origin",
+    });
     if (!response.ok) {
       setPayload(null);
       return;

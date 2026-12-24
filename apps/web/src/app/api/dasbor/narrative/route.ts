@@ -33,10 +33,11 @@ export async function GET(request: Request): Promise<Response> {
     const workspace = await withCustomer(db, customerId, () =>
       loadWorkspace(db, customerId, projectId, now, readLimits()),
     );
-    if (!workspace.project) return { kind: "missing" as const };
+    const project = workspace.project;
+    if (!project) return { kind: "missing" as const };
     const row = await withCustomer(db, customerId, () =>
       preparePantauNarrativeState(db, customerId, projectId, {
-        brandName: workspace.project.name,
+        brandName: project.name,
         mentions: workspace.mentions,
         rangeValue,
         sourceValue,
