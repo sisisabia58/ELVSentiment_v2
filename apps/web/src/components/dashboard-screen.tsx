@@ -14,7 +14,7 @@ import { SENTIMENT_LABEL } from "@/monitor/present";
 import { ChangeLine, EmptyState, PageHeader, Panel, ScoreValue, SentimentTag, SourceMark, Sparkline } from "./monitor/bits";
 import { CompositionChart, TrendChart, VolumeChart } from "./monitor/charts";
 import { RunButton } from "./monitor/run-button";
-import { WorkspaceShell } from "./monitor/shell";
+import { LensWorkspaceShell } from "./monitor/lens-shell";
 import type { TopicCrisisView } from "@/monitor/crisis-load";
 import { CrisisStatusPanel } from "./monitor/crisis-status-panel";
 import { DashboardNarrativeSlot } from "./monitor/dashboard-narrative-slot";
@@ -88,7 +88,7 @@ export function DashboardScreen(props: {
   const showCollectionEmptyState = props.outcome === "none" && !hasInRangeDashboardData;
 
   return (
-    <WorkspaceShell
+    <LensWorkspaceShell
       active="/dasbor"
       projectId={projectId}
       projectName={props.brandName}
@@ -367,7 +367,7 @@ export function DashboardScreen(props: {
           </div>
         )}
       </div>
-    </WorkspaceShell>
+    </LensWorkspaceShell>
   );
 }
 

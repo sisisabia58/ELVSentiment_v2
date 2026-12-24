@@ -41,7 +41,7 @@ describe("dashboard screen", () => {
     const screenSource = readFileSync(path.join(import.meta.dirname, "dashboard-screen.tsx"), "utf8");
     expect(page).toContain("<DashboardScreen");
     expect(page).toContain("<LogoutForm");
-    expect(screenSource).toContain("<WorkspaceShell");
+    expect(screenSource).toContain("<LensWorkspaceShell");
     expect(page).not.toContain("Ubah varian");
     expect(screenSource).not.toContain("Ubah varian");
 
@@ -383,7 +383,7 @@ describe("dashboard touch targets at 390px", () => {
       expect(link.className).not.toMatch(/w-\[\d{3,}px\]/);
       expect(link.className).toContain("max-w-full");
     }
-    const shell = view.querySelector(".max-w-\\[1320px\\]");
+    const shell = view.querySelector(".max-w-\\[1320px\\].px-4.pb-28");
     expect(shell?.className).toContain("w-full");
     expect(shell?.className).toContain("px-4");
   });

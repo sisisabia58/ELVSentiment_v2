@@ -173,6 +173,8 @@ const SOURCE_BADGE: Record<SourceId, string> = {
   threads: "@",
   instagram: "IG",
   tiktok: "TT",
+  youtube: "YT",
+  google_news: "GN",
 };
 
 export function SourceMark(props: { source: SourceId }) {
