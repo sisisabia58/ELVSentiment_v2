@@ -1,6 +1,7 @@
 from contextlib import nullcontext
 
 from sentiment_monitor.relevance import literal_match_status
+from sentiment_monitor.scheduled_sources import STORY_CLUSTER_SOURCES
 from sentiment_monitor.story_cluster import story_cluster_key
 
 
@@ -135,7 +136,7 @@ class PostgresStore:
                 self._conn.execute("select set_config('app.customer_id', %s::text, true)", (str(customer_id),))
                 for mention in mentions:
                     cluster_key = None
-                    if source == "google_news":
+                    if source in STORY_CLUSTER_SOURCES:
                         cluster_key = story_cluster_key(
                             title=mention.get("title"),
                             url=mention.get("url"),
@@ -151,11 +152,26 @@ class PostgresStore:
                                       from unnest(matched_variants || %s::text[]) as value
                                     )
                                 where customer_id = %s and project_id = %s and story_cluster_key = %s
+                                  and source <> %s
                                 returning id
                                 """,
-                                ([mention["variant"]], customer_id, project_id, cluster_key),
+                                ([mention["variant"]], customer_id, project_id, cluster_key, source),
                             )
                             mention_id = _first_id(merged)
+                            if mention_id is None:
+                                same_story_row = _first_row(
+                                    self._conn.execute(
+                                        """
+                                        select id
+                                        from mentions
+                                        where customer_id = %s and project_id = %s and story_cluster_key = %s
+                                        limit 1
+                                        """,
+                                        (customer_id, project_id, cluster_key),
+                                    )
+                                )
+                                if same_story_row is not None:
+                                    cluster_key = None
                             if mention_id is not None:
                                 variant = mention["variant"]
                                 intent = mention.get("intent") or getattr(variant, "intent", "phrase")

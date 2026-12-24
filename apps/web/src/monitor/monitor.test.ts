@@ -469,7 +469,7 @@ describe("truthful workspace source state", () => {
       sources: [],
     } as Workspace;
     expect(dashboardFor(workspace, "7", "youtube", now).includedBucket).toBe(1);
-    expect(dashboardFor(workspace, "7", "all", now).includedBucket).toBe(2);
+    expect(dashboardFor(workspace, "7", "all", now).includedBucket).toBe(1);
   });
 });
 

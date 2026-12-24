@@ -24,6 +24,9 @@ export const SCRAPEATLAS_SCHEDULED_SOURCES: readonly SourceId[] = [
   "youtube",
 ];
 
+/** Pantau scheduled sources that participate in cross-outlet story dedup. */
+export const STORY_CLUSTER_SOURCES: ReadonlySet<SourceId> = new Set(ALL_SOURCES);
+
 export const SOURCE_NAME: Record<SourceId, string> = {
   x: "X",
   threads: "Threads",

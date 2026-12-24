@@ -15,3 +15,6 @@ SCHEDULED_SOURCE_IDS: tuple[str, ...] = (
 SCRAPEATLAS_SCHEDULED_SOURCES: frozenset[str] = frozenset(
     {"x", "threads", "instagram", "tiktok", "youtube"},
 )
+
+# Cross-outlet story dedup on ingest (Phase 4); includes google_news when collectible.
+STORY_CLUSTER_SOURCES: frozenset[str] = frozenset(SCHEDULED_SOURCE_IDS)
