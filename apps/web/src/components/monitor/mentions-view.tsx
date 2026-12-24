@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LogoutForm } from "@/components/logout-form";
 import { formatNumber, formatRelative, formatWib, formatWibClock } from "@/monitor/format";
 import { storyOutletLabel } from "@/monitor/story-cluster";
-import { includedBucketMentions } from "@/monitor/window-counts";
+import { dedupeStoryMentions } from "@/monitor/story-dedupe";
 import { mentionMatchesPantauSourceFilter } from "@/monitor/source-filter";
 import { SOURCE_NAME, type SourceId } from "@/monitor/sources";
 import { projectHref } from "@/monitor/links";
@@ -37,7 +37,6 @@ export function MentionsScreen(props: {
   const projectId = props.workspace.project?.id ?? null;
   const rangeKey = parseRangeKey(props.range);
   const window = rangeWindow(rangeKey, new Date(props.now));
-  const includedBucket = includedBucketMentions(props.workspace.mentions, window.start, window.end, props.source).length;
   const showMixed = props.workspace.mentions.some((mention) => mention.sentiment === "mixed");
   const sentiment = props.sentiment === "positive" || props.sentiment === "neutral" || props.sentiment === "negative" || (showMixed && props.sentiment === "mixed") ? props.sentiment : "";
   const entitas = parseEntitasFilter(props.entitas);
@@ -49,6 +48,7 @@ export function MentionsScreen(props: {
   const searched = props.query
     ? rows.filter((row) => row.excerpt.toLocaleLowerCase("id-ID").includes(props.query.toLocaleLowerCase("id-ID")))
     : rows;
+  const includedBucket = dedupeStoryMentions(searched.filter((mention) => mention.bucket === "included")).length;
   const totalPages = Math.max(1, Math.ceil(searched.length / PAGE_SIZE));
   const page = Math.min(props.page, totalPages);
   const slice = searched.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
