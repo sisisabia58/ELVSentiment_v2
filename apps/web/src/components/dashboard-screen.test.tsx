@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DashboardModel } from "@/monitor/dashboard";
 import { rangeWindow } from "@/monitor/range";
@@ -391,6 +391,37 @@ describe("dashboard collection", () => {
   });
 });
 
+
+describe("pantau narrative on Ringkasan", () => {
+  it("keeps charts visible when narrative generation fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ status: "failed", failureCode: "missing_key", displayBody: null }),
+      })),
+    );
+    render(
+      <DashboardScreen
+        {...base}
+        brandName="Ayam Geprek Uji"
+        projectId="p1"
+        outcome="succeeded"
+        model={touchModel()}
+        pantauNarrativeEnabled
+        collection={null}
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Ringkasan" })).toBeTruthy();
+    expect(screen.getByText("Tren sentimen")).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        screen.getByText("Narasi belum tersedia. Grafik ringkasan tetap menampilkan data terkumpul."),
+      ).toBeTruthy(),
+    );
+    vi.unstubAllGlobals();
+  });
+});
 
 describe("text match summary", () => {
   it("shows the proposed text-match counts without claiming semantic verification", () => {
