@@ -15,7 +15,11 @@ def test_keyword_is_a_string_that_carries_intent():
     keyword = Keyword("#Kopi", "hashtag")
     assert keyword == "#Kopi"
     assert keyword.intent == "hashtag"
+    assert keyword.keyword_role == "brand"
     assert isinstance(keyword, str)
+
+    competitor = Keyword("Pesaing", "phrase", "competitor")
+    assert competitor.keyword_role == "competitor"
 
 
 def test_hashtag_term_compacts_unicode_letters_digits_and_underscore():

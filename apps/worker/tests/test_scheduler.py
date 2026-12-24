@@ -2252,14 +2252,14 @@ def test_load_active_variants_returns_keywords_with_stored_intent():
     class Conn:
         def execute(self, sql, params=None):
             return [
-                {"text": "#kopi", "intent": "hashtag"},
-                {"text": "kopi", "intent": "phrase"},
+                {"text": "#kopi", "intent": "hashtag", "keyword_role": "brand"},
+                {"text": "pesaing", "intent": "phrase", "keyword_role": "competitor"},
             ]
 
     variants = load_active_variants(Conn(), "project-1")
-    assert [(str(item), item.intent) for item in variants] == [
-        ("#kopi", "hashtag"),
-        ("kopi", "phrase"),
+    assert [(str(item), item.intent, item.keyword_role) for item in variants] == [
+        ("#kopi", "hashtag", "brand"),
+        ("pesaing", "phrase", "competitor"),
     ]
 
 
