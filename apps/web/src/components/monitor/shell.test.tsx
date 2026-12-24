@@ -72,6 +72,16 @@ describe("cari sekarang navigation", () => {
 });
 
 describe("workspace shell", () => {
+  it("includes Laporan nav and hides horizontal overflow on main", () => {
+    const { container } = render(
+      <WorkspaceShell {...baseProps} searchEnabled>
+        <p>Konten</p>
+      </WorkspaceShell>,
+    );
+    expect(screen.getByRole("link", { name: "Laporan" }).getAttribute("href")).toContain("/laporan");
+    expect(container.querySelector("main")?.className).toContain("overflow-x-hidden");
+  });
+
   it("uses the warm sidebar surface and the sonar mark", () => {
     const { container } = render(
       <WorkspaceShell {...baseProps} searchEnabled>

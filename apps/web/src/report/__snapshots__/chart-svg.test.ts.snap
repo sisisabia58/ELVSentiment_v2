@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`chart-svg > renders deterministic trend svg for golden fixture 1`] = `
+"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="120" viewBox="0 0 400 120">
+    <rect x="0" y="0" width="400" height="120" fill="#fffdf8"/>
+    <polyline fill="none" stroke="#1d4ed8" stroke-width="2" points="24,60 200,24 376,78"/>
+  </svg>"
+`;

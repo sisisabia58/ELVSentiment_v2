@@ -16,8 +16,11 @@ import {
   Settings,
   TriangleAlert,
   Wallet,
+  FileText,
   X,
 } from "lucide-react";
+import { lensUiEnabled } from "@/monitor/lens-ui";
+import { LensAccessibilityBar } from "./accessibility-bar";
 import { cn } from "cn";
 import { isOpenUncertain, type PresentedManualRoute } from "@/monitor/present";
 import { projectHref } from "@/monitor/links";
@@ -30,6 +33,7 @@ const NAV = [
   { href: "/belum-yakin", label: "Belum yakin", icon: CircleHelp, count: "uncertain" as const },
   { href: "/pengumpulan", label: "Pengumpulan", icon: Database, count: null },
   { href: "/proyek", label: "Proyek", icon: FolderKanban, count: null },
+  { href: "/laporan", label: "Laporan", icon: FileText, count: null },
 ];
 const DESKTOP_MEDIA_QUERY = "(min-width: 64rem)";
 
@@ -48,6 +52,7 @@ export function WorkspaceShell(props: {
   comparisonEnabled?: boolean;
   admin?: boolean;
   logout?: ReactNode;
+  accessibilityBar?: ReactNode;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -287,7 +292,8 @@ export function WorkspaceShell(props: {
             </Dialog.Popup>
           </Dialog.Portal>
         </Dialog.Root>
-        <main ref={main} id="konten" tabIndex={-1} className="min-w-0 flex-1">
+        <main ref={main} id="konten" tabIndex={-1} className="min-w-0 flex-1 overflow-x-hidden">
+          {props.accessibilityBar ?? (lensUiEnabled() ? <LensAccessibilityBar /> : null)}
           {props.children}
         </main>
       </div>

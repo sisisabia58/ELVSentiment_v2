@@ -17,6 +17,8 @@ Each project has a `projects.lens` (`customer_voice` or `brand_media`) that chan
 
 **Phase 5 (competitor & crisis):** When a project has at least one competitor keyword, Pantau nav shows **Banding** (`/banding`) for aligned daily trends and pangsa among brand vs competitor entities on collected mentions only. Ringkasan includes a **Status isu per topik** panel (Krisis / Waspada / Normal) from deterministic rules in `config/crisis-defaults.json` (owner overrides in Pengaturan). Gemini does not set crisis status. Sebutan accepts `topik`, `entitas`, and `kata_kunci` query params for drill-down from comparison or crisis evidence.
 
+**Phase 6 (PDF & lens shell):** Pantau nav includes **Laporan** (`/laporan`) with preview cards, narrative edit/review (same API as Ringkasan), and **Unduh PDF** (`GET /api/laporan/pdf?proyek=&rentang=&sumber=`). PDF uses the same numbers as `GET /api/dasbor/ringkasan` (Ringkasan JSON `version: 1`). Lens shell adds an accessibility bar (**Ukuran teks**, **Kontras tinggi**, `localStorage` key `elv-a11y-prefs`). Optional flags: `PDF_EXPORT_ENABLED`, `LENS_UI_SHELL_ENABLED` (default on). Viewport script: `node apps/web/scripts/lens-shell-viewports.mjs` with `PLAYWRIGHT_STORAGE` and `PLAYWRIGHT_BASE_URL`.
+
 ## Worker
 
 ```bash

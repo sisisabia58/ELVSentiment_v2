@@ -1,0 +1,63 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import type { Workspace } from "@/monitor/load";
+import type { SourceId } from "@/monitor/policy";
+import { fixtureReportExportDataV1 } from "@/report/fixtures/export-data";
+import { ReportScreen } from "./report-screen";
+
+const workspace: Workspace = {
+  email: "a@example.com",
+  displayName: "Owner",
+  initials: "OW",
+  projects: [{ id: "p1", name: "QA Brand", initials: "QB", sources: ["threads"] as SourceId[], schedule: { mode: "interval", hours: 6 }, nextRunAt: null, lastCollectedAt: null, keywordCount: 1 }],
+  project: { id: "p1", name: "QA Brand", initials: "QB", sources: ["threads"] as SourceId[], schedule: { mode: "interval", hours: 6 }, nextRunAt: null, lastCollectedAt: null, keywordCount: 1 },
+  projectMissing: false,
+  mentions: [],
+  sources: [],
+  jobs: [],
+  pending: 0,
+  failed: 0,
+  latestStatus: null,
+  lastCollectedAt: null,
+  control: { manualBlocked: false, retryAt: null, lastSeenAt: null, inProgress: false },
+  keywords: [],
+  keywordIntents: {},
+  keywordRoles: {},
+  lens: "customer_voice" as const,
+  topicLabels: [{ id: "harga", label: "Harga" }],
+  topicCountingApproved: true,
+  highImpact: false,
+  credentials: {},
+  cariEnabled: false,
+  comparisonEnabled: true,
+};
+
+afterEach(() => cleanup());
+
+describe("ReportScreen", () => {
+  it("shows Belum ditinjau when narrative is unreviewed", () => {
+    render(<ReportScreen workspace={workspace} exportData={fixtureReportExportDataV1} range="7" source="all" />);
+    expect(screen.getByText(/Belum ditinjau/)).toBeTruthy();
+  });
+
+  it("export button encodes pdf query string", () => {
+    render(<ReportScreen workspace={workspace} exportData={fixtureReportExportDataV1} range="7" source="all" />);
+    const button = screen.getByTestId("unduh-pdf");
+    expect(button.getAttribute("data-pdf-href")).toContain("/api/laporan/pdf");
+    expect(button.getAttribute("data-pdf-href")).toContain("proyek=p1");
+    expect(button.getAttribute("data-pdf-href")).toContain("rentang=7");
+  });
+
+  it("brand_media empty topics copy in section cards", () => {
+    render(
+      <ReportScreen
+        workspace={{ ...workspace, lens: "brand_media", topicLabels: [] }}
+        exportData={fixtureReportExportDataV1}
+        range="7"
+        source=""
+      />,
+    );
+    expect(screen.getByText(/belum disetujui untuk lens ini/)).toBeTruthy();
+  });
+});

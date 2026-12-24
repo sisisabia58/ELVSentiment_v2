@@ -1,0 +1,41 @@
+import { Suspense } from "react";
+import { LogoutForm } from "@/components/logout-form";
+import { ReportScreen } from "@/components/monitor/report-screen";
+import { withClient } from "@/db/pg";
+import { withCustomer } from "@/db/migrate";
+import { buildReportExportData } from "@/report/report-export-data";
+import { parseRangeKey } from "@/monitor/range";
+import { requireWorkspace } from "@/monitor/session-page";
+
+type Filters = { proyek?: string; rentang?: string; sumber?: string };
+
+async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
+  const filters = await searchParams;
+  const { customerId, now, workspace } = await requireWorkspace(filters.proyek);
+  if (!workspace.project) {
+    return <ReportScreen workspace={workspace} exportData={null} range="7" source="" logout={<LogoutForm />} />;
+  }
+  const exportData = await withClient((db) =>
+    withCustomer(db, customerId, () =>
+      buildReportExportData(db, customerId, workspace, { rentang: filters.rentang, sumber: filters.sumber }, now),
+    ),
+  );
+  const range = parseRangeKey(filters.rentang);
+  return (
+    <ReportScreen
+      workspace={workspace}
+      exportData={exportData}
+      range={range}
+      source={filters.sumber ?? ""}
+      logout={<LogoutForm />}
+    />
+  );
+}
+
+export default function Page({ searchParams }: { searchParams: Promise<Filters> }) {
+  return (
+    <Suspense fallback={null}>
+      <Body searchParams={searchParams} />
+    </Suspense>
+  );
+}
