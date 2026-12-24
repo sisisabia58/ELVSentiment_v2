@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LogoutForm } from "@/components/logout-form";
 import { formatNumber, formatRelative, formatWib, formatWibClock } from "@/monitor/format";
+import { storyOutletLabel } from "@/monitor/story-cluster";
 import { includedBucketMentions } from "@/monitor/window-counts";
 import { projectHref } from "@/monitor/links";
 import { selectedSourcesReady, type Workspace } from "@/monitor/load";
@@ -309,6 +310,9 @@ function MentionLine(props: { mention: PresentedMention; now: string; href: stri
           {mention.read ? <span> · Dibaca</span> : <span> · Belum dibaca</span>}
         </p>
         <p className="mt-1 line-clamp-2 text-sm leading-6">{mention.excerpt}</p>
+        {storyOutletLabel(mention.storyOutletCount) ? (
+          <p className="mt-1 text-xs text-muted-foreground">{storyOutletLabel(mention.storyOutletCount)}</p>
+        ) : null}
         <div className="mt-2 flex flex-wrap gap-1.5">
           <SentimentTag sentiment={mention.sentiment} />
           {mention.manualRoute ? <ManualRouteTag destination={mention.manualRoute.destination} /> : null}

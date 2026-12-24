@@ -62,6 +62,7 @@ type MentionSql = {
   reason: TriageJudgment["reason"] | null;
   issue_category: TriageJudgment["issueCategory"];
   verified_excerpt: string | null;
+  story_outlet_count: number;
 };
 
 function toStored(row: MentionSql): StoredMention {
@@ -109,6 +110,7 @@ function toStored(row: MentionSql): StoredMention {
     associationStatuses: asTextArray(row.association_statuses),
     keywordRolesMatched: asTextArray(row.keyword_roles_matched).map((role) => parseKeywordRole(role)),
     matchedVariants: asTextArray(row.matched_variants),
+    storyOutletCount: Number(row.story_outlet_count ?? 1),
     triage: row.pantau_filter_triage ? { status: row.triage_status ?? "pending", judgment } : undefined,
   };
 }
@@ -129,7 +131,7 @@ export async function readStoredMentions(
             p.pantau_filter_triage, tj.status as triage_status,
             mr.destination as manual_destination, mr.routed_at,
             t.destination, t.origin, t.relevance_tier, t.sentiment as triage_sentiment,
-            t.reason, t.issue_category, t.verified_excerpt
+            t.reason, t.issue_category, t.verified_excerpt, m.story_outlet_count
      from mentions m
      join projects p on p.id = m.project_id and p.customer_id = m.customer_id
      left join pantau_manual_routes mr

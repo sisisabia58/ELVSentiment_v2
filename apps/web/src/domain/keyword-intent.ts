@@ -11,6 +11,8 @@ const ROUTE_COUNT: Record<string, Record<KeywordIntent, number>> = {
   threads: { phrase: 1, hashtag: 1 },
   instagram: { phrase: 2, hashtag: 2 },
   tiktok: { phrase: 3, hashtag: 2 },
+  youtube: { phrase: 1, hashtag: 1 },
+  google_news: { phrase: 1, hashtag: 1 },
 };
 
 export function canonicalKeywordText(raw: string): string {

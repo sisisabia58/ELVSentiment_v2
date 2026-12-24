@@ -153,7 +153,14 @@ export function sourceCredentials(
   env: Record<string, string | undefined> = process.env,
 ): Record<SourceId, boolean> {
   const available = Boolean(env.SCRAPEATLAS_API_KEY?.trim());
-  return { x: available, threads: available, instagram: available, tiktok: available };
+  return {
+    x: available,
+    threads: available,
+    instagram: available,
+    tiktok: available,
+    youtube: available,
+    google_news: false,
+  };
 }
 
 export async function loadScheduledSourceAvailability(db: Queryable): Promise<Record<SourceId, boolean>> {
@@ -161,7 +168,14 @@ export async function loadScheduledSourceAvailability(db: Queryable): Promise<Re
   if (!credentials.threads) return credentials;
   const policy = readJson<{ approved?: boolean; mode?: string }>("credential-policy.json");
   if (policy.approved !== true || policy.mode !== "shared_operator") {
-    return { x: false, threads: false, instagram: false, tiktok: false };
+    return {
+      x: false,
+      threads: false,
+      instagram: false,
+      tiktok: false,
+      youtube: false,
+      google_news: false,
+    };
   }
   const settings = await loadProviderSettings(db);
   return {
@@ -169,5 +183,7 @@ export async function loadScheduledSourceAvailability(db: Queryable): Promise<Re
     threads: settings.threads.provider === "scrapeatlas",
     instagram: settings.instagram.provider === "scrapeatlas",
     tiktok: settings.tiktok.provider === "scrapeatlas",
+    youtube: settings.youtube.provider === "scrapeatlas",
+    google_news: false,
   };
 }

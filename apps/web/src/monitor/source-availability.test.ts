@@ -17,6 +17,8 @@ describe("source availability without an X token", () => {
       threads: false,
       instagram: false,
       tiktok: false,
+      youtube: false,
+      google_news: false,
     });
     expect(
       sourceCredentials({
@@ -27,12 +29,16 @@ describe("source availability without an X token", () => {
       threads: true,
       instagram: true,
       tiktok: true,
+      youtube: true,
+      google_news: false,
     });
     expect(sourceCredentials({ X_BEARER_TOKEN: "x-token" })).toEqual({
       x: false,
       threads: false,
       instagram: false,
       tiktok: false,
+      youtube: false,
+      google_news: false,
     });
     expect(
       sourceStatusLines([{ source: "x", state: "unavailable", configured: false }]),
@@ -47,7 +53,7 @@ describe("source availability without an X token", () => {
     expect(body).not.toContain("x-budget.json");
   });
 
-  it("renders checkboxes for X, Threads, Instagram, and TikTok with unavailable hints when unconfigured", () => {
+  it("renders checkboxes for scheduled sources with unavailable hints when unconfigured", () => {
     render(
       createElement(SourceChoices, {
         credentials: { x: true, threads: true, instagram: false, tiktok: false },
@@ -59,6 +65,10 @@ describe("source availability without an X token", () => {
     expect(screen.getByRole("checkbox", { name: /^Threads/ })).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: /^Instagram/ })).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: /^TikTok/ })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: /^YouTube/ })).toBeTruthy();
+    expect(
+      screen.getByText("Google News belum didukung ScrapeAtlas untuk pengumpulan terjadwal."),
+    ).toBeTruthy();
     expect(
       screen.getByText("Sumber Instagram sedang tidak tersedia, kami sedang memperbaikinya."),
     ).toBeTruthy();
@@ -73,11 +83,14 @@ describe("configured source copy", () => {
   it("does not call a configured source unavailable in settings or onboarding copy", () => {
     render(
       createElement(SourceChoices, {
-        credentials: { x: true, threads: true, instagram: true, tiktok: true },
+        credentials: { x: true, threads: true, instagram: true, tiktok: true, youtube: true },
         selected: ["x", "threads"],
         onChange: () => undefined,
       }),
     );
-    expect(screen.queryByText(/sedang tidak tersedia/)).toBeNull();
+    expect(screen.queryByText(/Sumber .* sedang tidak tersedia/)).toBeNull();
+    expect(
+      screen.getByText("Google News belum didukung ScrapeAtlas untuk pengumpulan terjadwal."),
+    ).toBeTruthy();
   });
 });

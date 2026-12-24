@@ -820,7 +820,14 @@ def test_failure_detail_and_record_source_failure_for_scrapecreators_and_x():
         source_failure_state,
     )
 
-    assert ALL_SOURCES == ("x", "threads", "instagram", "tiktok")
+    assert ALL_SOURCES == (
+        "x",
+        "threads",
+        "instagram",
+        "tiktok",
+        "youtube",
+        "google_news",
+    )
 
     class _FakeConn:
         def __init__(self, rows=None):
@@ -831,7 +838,14 @@ def test_failure_detail_and_record_source_failure_for_scrapecreators_and_x():
             self.calls.append((sql, params))
             return self.rows
 
-    assert load_enabled_sources(_FakeConn([]), "p1") == ["x", "threads", "instagram", "tiktok"]
+    assert load_enabled_sources(_FakeConn([]), "p1") == [
+        "x",
+        "threads",
+        "instagram",
+        "tiktok",
+        "youtube",
+        "google_news",
+    ]
     assert load_enabled_sources(
         _FakeConn([{"enabled_sources": ["threads", "instagram", "tiktok", "unknown"]}]),
         "p1",
@@ -2976,6 +2990,7 @@ def _post(platform: str, route: str, provider: str = "scrapeatlas") -> Canonical
         ("tiktok", "scrapeatlas.tiktok.keyword"),
         ("instagram", "scrapeatlas.instagram.posts"),
         ("x", "scrapeatlas.twitter.posts"),
+        ("youtube", "scrapeatlas.youtube.search"),
     ],
 )
 def test_scheduled_fetch_records_scrapeatlas_provenance_and_credits(monkeypatch, platform, route):

@@ -132,10 +132,8 @@ function enabledSources(value: unknown): SourceId[] {
     : typeof value === "string"
       ? value.replace(/^\{|\}$/g, "").split(",").map((item) => item.trim()).filter(Boolean)
       : [];
-  return items.filter(
-    (item): item is SourceId =>
-      item === "x" || item === "threads" || item === "instagram" || item === "tiktok",
-  );
+  const allowed = new Set<SourceId>(ALL_SOURCES);
+  return items.filter((item): item is SourceId => typeof item === "string" && allowed.has(item as SourceId));
 }
 
 export async function requestManualRun(

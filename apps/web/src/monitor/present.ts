@@ -81,6 +81,7 @@ export type StoredMention = {
   associationStatuses: string[];
   keywordRolesMatched: KeywordRole[];
   matchedVariants: string[];
+  storyOutletCount: number;
   triage?: { status: TriageStatus; judgment: TriageJudgment | null };
 };
 
@@ -118,6 +119,7 @@ export type PresentedMention = {
   textMatch: TextMatch;
   keywordRolesMatched: KeywordRole[];
   matchedVariants: string[];
+  storyOutletCount: number;
   triage?: Triage;
 };
 
@@ -164,6 +166,7 @@ export function presentMention(row: StoredMention, policy: ScoringPolicy): Prese
     textMatch: textMatchOf(row.associationStatuses),
     keywordRolesMatched: row.keywordRolesMatched,
     matchedVariants: row.matchedVariants,
+    storyOutletCount: row.storyOutletCount ?? 1,
   };
 
   if (row.triage) {

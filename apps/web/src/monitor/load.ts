@@ -9,6 +9,7 @@ import type { ScheduleLimits } from "../projects/schedules";
 import { SCHEDULED_CAP_COPY, SCHEDULED_CAP_PARTIAL_COPY } from "../projects/dashboard-status";
 import { buildDashboard, type DashboardModel, type SourceKey } from "./dashboard";
 import { asSources, type SourceCredentials } from "./onboarding-draft";
+import { SCRAPEATLAS_SCHEDULED_SOURCES } from "./sources";
 import {
   ALL_SOURCES,
   loadScheduledSourceAvailability,
@@ -412,10 +413,11 @@ export function dashboardFor(workspace: Workspace, rangeValue: string | undefine
     showTopicCounts: workspace.topicLabels.length > 0,
     partial: workspace.sources.some(
       (item) =>
-        !item.configured ||
-        item.state === "unavailable" ||
-        item.state === "authorization_failed" ||
-        item.state === "rate_limited",
+        (SCRAPEATLAS_SCHEDULED_SOURCES as readonly string[]).includes(item.source) &&
+        (!item.configured ||
+          item.state === "unavailable" ||
+          item.state === "authorization_failed" ||
+          item.state === "rate_limited"),
     ),
   });
 }

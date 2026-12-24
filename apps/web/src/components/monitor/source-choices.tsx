@@ -46,7 +46,9 @@ export function SourceChoices(props: {
               <span className="block">{label}</span>
               {available ? null : (
                 <span className="block text-xs text-muted-foreground">
-                  {`Sumber ${label} sedang tidak tersedia, kami sedang memperbaikinya.`}
+                  {source === "google_news"
+                    ? "Google News belum didukung ScrapeAtlas untuk pengumpulan terjadwal."
+                    : `Sumber ${label} sedang tidak tersedia, kami sedang memperbaikinya.`}
                 </span>
               )}
             </span>
