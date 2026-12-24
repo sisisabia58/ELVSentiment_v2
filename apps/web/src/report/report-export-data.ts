@@ -78,6 +78,7 @@ export async function buildReportExportData(
     projectId: project.id,
     variantRoles: workspace.keywordRoles,
     showTopicCounts: workspace.topicLabels.length > 0,
+    topicLabels: workspace.topicLabels,
     attentionUnread: workspace.mentions.filter((mention) => mention.attentionUnread).length,
     uncertainOpen: workspace.mentions.filter(isOpenUncertain).length,
     partial: workspaceSourcesPartial(workspace.sources),

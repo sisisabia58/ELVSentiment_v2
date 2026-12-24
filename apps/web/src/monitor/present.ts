@@ -1,7 +1,14 @@
 import { attentionDecision } from "../domain/attention";
 import { displayOf, type OwnerCorrection } from "../domain/display";
 import type { KeywordRole } from "../domain/keyword-role";
-import { failedScoring, routeJudgment, type ParsedJudgment, type ScoringPolicy } from "../domain/routing";
+import {
+  failedScoring,
+  routeJudgment,
+  type FailedScoring,
+  type ParsedJudgment,
+  type RouteDecision,
+  type ScoringPolicy,
+} from "../domain/routing";
 import type { ReviewDestination } from "./search/review-result";
 import { initialsFrom } from "./format";
 import type { SourceId } from "./policy";
@@ -142,7 +149,33 @@ function asJudgment(row: StoredMention): ParsedJudgment | null {
   };
 }
 
-export function presentMention(row: StoredMention, policy: ScoringPolicy): PresentedMention {
+export type PresentMentionOptions = {
+  /** When set, owner correction topics outside this set fall back to the current Jev route (lens switch / rescore). */
+  allowedTopicIds?: ReadonlySet<string>;
+};
+
+function routedTopicIds(route: RouteDecision | FailedScoring): string[] {
+  if (route.bucket === "failed" || route.bucket === "policy_unapproved") return [];
+  return route.topicsUncertain ? [] : [...route.topics];
+}
+
+export function displayTopicsForAssessment(
+  route: RouteDecision | FailedScoring,
+  correction: OwnerCorrection | null,
+  allowedTopicIds?: ReadonlySet<string>,
+): string[] {
+  const fromJev = routedTopicIds(route);
+  if (!correction || correction.relevance !== "relevant") return fromJev;
+  if (!allowedTopicIds) return correction.topics;
+  const kept = correction.topics.filter((id) => allowedTopicIds.has(id));
+  return kept.length > 0 ? kept : fromJev;
+}
+
+export function presentMention(
+  row: StoredMention,
+  policy: ScoringPolicy,
+  options: PresentMentionOptions = {},
+): PresentedMention {
   const author = row.author?.trim() ?? "";
   const handle = author.length === 0 ? "" : author.startsWith("@") ? author : `@${author}`;
   const base = {
@@ -256,6 +289,7 @@ export function presentMention(row: StoredMention, policy: ScoringPolicy): Prese
   const judgment = asJudgment(row);
   const route = judgment ? routeJudgment(judgment, policy) : failedScoring();
   const display = displayOf(route, row.correction);
+  const topics = displayTopicsForAssessment(route, row.correction, options.allowedTopicIds);
   const bucket: MentionBucket =
     display.bucket === "included" ||
     display.bucket === "excluded" ||
@@ -286,7 +320,7 @@ export function presentMention(row: StoredMention, policy: ScoringPolicy): Prese
     bucket,
     sentiment: display.sentiment,
     relevance: display.relevance,
-    topics: display.topics,
+    topics,
     originalSentiment: row.sentiment,
     originalRelevance:
       route.bucket === "failed"

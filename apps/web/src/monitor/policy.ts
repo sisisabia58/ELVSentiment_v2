@@ -26,6 +26,17 @@ type TopicLabelRow = { id?: string; label?: string; instructions?: string };
 
 type TopicFile = { approved?: boolean; fallbackId?: string | null; labels?: TopicLabelRow[] };
 
+type BrandMediaTopicFile = TopicFile & { sample?: boolean };
+
+function readBrandMediaTopicFile(): BrandMediaTopicFile {
+  return readJson<BrandMediaTopicFile>("topic-labels-brand-media.json");
+}
+
+/** Sample list for lens QA; scoring and counts use it while `approved` stays false. */
+export function brandMediaSampleTopicListActive(file: BrandMediaTopicFile = readBrandMediaTopicFile()): boolean {
+  return file.sample === true && file.approved !== true && topicLabelsFromFile(file.labels).length > 0;
+}
+
 function readJson<T>(name: string): T {
   const configDir = process.env.CONFIG_DIR?.trim();
   const file = configDir
@@ -61,9 +72,16 @@ function topicQuestionsFromFile(
   return questions;
 }
 
-function scoringPolicyFromConfig(topics: TopicFile, approvals: LaunchApprovals): ScoringPolicy {
+function scoringPolicyFromConfig(
+  topics: TopicFile,
+  approvals: LaunchApprovals,
+  options?: { sampleScoring?: boolean },
+): ScoringPolicy {
   const fallbackTopicId = topics.fallbackId ?? null;
-  const approved = approvals.scoring_policy === true && approvals.topic_labels === true && topics.approved === true;
+  const sampleScoring = options?.sampleScoring === true;
+  const approved = sampleScoring
+    ? approvals.scoring_policy === true
+    : approvals.scoring_policy === true && approvals.topic_labels === true && topics.approved === true;
   return {
     approved,
     relevanceExcludeMax: PROPOSED_RELEVANCE_EXCLUDE_MAX,
@@ -94,12 +112,15 @@ export function readMonitorPolicyForLens(lens: ProjectLens): {
 } {
   const approvals = readJson<LaunchApprovals>("launch-approvals.json");
   if (lens === "brand_media") {
-    const topics = readJson<TopicFile>("topic-labels-brand-media.json");
+    const topics = readBrandMediaTopicFile();
+    const sampleActive = brandMediaSampleTopicListActive(topics);
+    const fallbackTopicId = topics.fallbackId ?? null;
+    const topicLabels = sampleActive ? topicLabelsFromFile(topics.labels) : [];
     return {
-      scoring: scoringPolicyFromConfig(topics, approvals),
-      topicLabels: [],
-      topicQuestions: [],
-      topicCountingApproved: false,
+      scoring: scoringPolicyFromConfig(topics, approvals, { sampleScoring: sampleActive }),
+      topicLabels,
+      topicQuestions: sampleActive ? topicQuestionsFromFile(topics.labels, fallbackTopicId) : [],
+      topicCountingApproved: sampleActive,
       highImpact: approvals.high_impact === true,
     };
   }
@@ -122,6 +143,15 @@ export function lensDashboardCopy(lens: ProjectLens): {
   shareSubtitle: string;
 } {
   if (lens === "brand_media") {
+    if (brandMediaSampleTopicListActive()) {
+      return {
+        topicsTitle: "Topik teratas",
+        topicsSubtitle: "Daftar contoh untuk uji lensa Merek & Media—belum disetujui.",
+        topicsEmpty: "Belum ada topik dalam rentang ini.",
+        shareTitle: "Pangsa sebutan terkumpul",
+        shareSubtitle: "Bagian dari sebutan yang terkumpul (bukan total pasar)",
+      };
+    }
     return {
       topicsTitle: "Topik teratas",
       topicsSubtitle: "",

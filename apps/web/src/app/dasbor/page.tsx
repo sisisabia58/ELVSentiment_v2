@@ -77,6 +77,7 @@ async function DashboardBody({
           uncertainOpen: model.uncertainOpen,
           partial: workspaceSourcesPartial(workspace.sources),
           showTopicCounts: workspace.topicLabels.length > 0,
+          topicLabels: workspace.topicLabels,
         })
       : null;
   const sourceState = sourceStateSummary(workspace.sources);

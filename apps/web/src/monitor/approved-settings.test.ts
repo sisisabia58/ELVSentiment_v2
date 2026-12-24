@@ -59,13 +59,15 @@ describe("approved scoring and Threads settings", () => {
     expect(crisis.waspada?.window_days).toBe(7);
   });
 
-  it("keeps brand-media topic labels unapproved with an empty list", () => {
+  it("keeps brand-media topic labels unapproved with a flagged sample list", () => {
     const topicLabels = JSON.parse(
       readFileSync(path.join(REPO_ROOT, "config/topic-labels-brand-media.json"), "utf8"),
-    ) as { approved?: boolean; fallbackId?: string | null; labels?: unknown[] };
+    ) as { approved?: boolean; sample?: boolean; fallbackId?: string | null; labels?: { id: string }[] };
     expect(topicLabels.approved).toBe(false);
-    expect(topicLabels.fallbackId).toBeNull();
-    expect(topicLabels.labels).toEqual([]);
+    expect(topicLabels.sample).toBe(true);
+    expect(topicLabels.fallbackId).toBe("lainnya");
+    expect(topicLabels.labels?.length).toBeGreaterThanOrEqual(4);
+    expect(topicLabels.labels?.every((row) => typeof row.id === "string")).toBe(true);
   });
 
   it("readMonitorPolicy reports approved scoring with unchanged thresholds", () => {

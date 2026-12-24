@@ -45,7 +45,8 @@ describe("Phase 3 lens foundations", () => {
     await setProjectLens(db, owner.customerId, project.projectId, "brand_media");
     const bm = await loadWorkspace(db, owner.customerId, project.projectId, new Date(), readLimits());
     expect(bm.mentions.map((row) => row.id)).toEqual(cv.mentions.map((row) => row.id));
-    expect(bm.topicLabels).toEqual([]);
+    expect(bm.topicLabels.length).toBeGreaterThan(0);
+    expect(bm.topicLabels.some((t) => t.id === "reputasi")).toBe(true);
     expect(bm.lens).toBe("brand_media");
     expect(cv.topicLabels.map((t) => t.id)).not.toEqual(bm.topicLabels.map((t) => t.id));
     expect(bm.mentions[0]?.corrected).toBe(cv.mentions[0]?.corrected);

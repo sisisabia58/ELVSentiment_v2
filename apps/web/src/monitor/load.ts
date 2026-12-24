@@ -268,6 +268,8 @@ export async function loadWorkspace(
     const projectLensRow = projectRows.rows.find((row) => row.id === project?.id);
     const lens = parseProjectLens(projectLensRow?.lens);
     const policy = readMonitorPolicyForLens(lens);
+    const topicChoices = reviewTopicChoices(policy);
+    const allowedTopicIds = new Set(topicChoices.map((topic) => topic.id));
     if (!project) {
       return {
         email: account?.email ?? "",
@@ -288,7 +290,7 @@ export async function loadWorkspace(
         keywordIntents: {},
         keywordRoles: {},
         lens: "customer_voice",
-        topicLabels: reviewTopicChoices(policy),
+        topicLabels: topicChoices,
         topicCountingApproved: policy.topicCountingApproved,
         highImpact: policy.highImpact,
         credentials,
@@ -299,7 +301,7 @@ export async function loadWorkspace(
       };
     }
     const mentions = (await readStoredMentions(db, customerId, { projectId: project.id }))
-      .map((row) => presentMention(row, policy.scoring));
+      .map((row) => presentMention(row, policy.scoring, { allowedTopicIds }));
     const keywordRows = await db.query<{ text: string; intent: KeywordIntent; keyword_role: string }>(
       "select text, intent, keyword_role from keyword_variants where project_id = $1 and active order by created_at, text",
       [project.id],
@@ -389,7 +391,7 @@ export async function loadWorkspace(
         keywordRows.rows.map((row) => [row.text, parseKeywordRole(row.keyword_role)]),
       ),
       lens,
-      topicLabels: reviewTopicChoices(policy),
+      topicLabels: topicChoices,
       topicCountingApproved: policy.topicCountingApproved,
       highImpact: policy.highImpact,
       credentials,
@@ -427,5 +429,6 @@ export function dashboardFor(workspace: Workspace, rangeValue: string | undefine
     uncertainOpen: mentions.filter(isOpenUncertain).length,
     showTopicCounts: workspace.topicLabels.length > 0,
     partial: workspaceSourcesPartial(workspace.sources),
+    topicLabels: workspace.topicLabels,
   });
 }

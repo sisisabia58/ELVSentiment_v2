@@ -4,6 +4,7 @@ import { registerOwner } from "../auth/accounts";
 import { applyMigration, pgliteQueryable, withCustomer, type Queryable } from "../db/migrate";
 import { TYPESAFE_MODEL } from "../jev/client";
 import { readMonitorPolicy } from "../monitor/policy";
+import { setProjectLens } from "../projects/lens";
 import * as monitorPolicy from "../monitor/policy";
 import { createProject } from "../projects/handlers";
 import { ingestMention } from "../ingest/mentions";
@@ -618,26 +619,27 @@ describe("scoreUnscoredMentions", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("does not claim when reading the monitor policy throws", async () => {
+  it("marks the mention failed when lens policy cannot be read during scoring", async () => {
     const db = await freshDb();
     const { owner, project } = await seedOwner(db, "policy@example.com");
     const mention = await seedMention(db, owner.customerId, project.projectId, {
       externalId: "1",
-      excerpt: "belum diklaim",
+      excerpt: "gagal baca kebijakan",
       collectedAt: "2026-11-01T00:00:00.000Z",
     });
     const post = vi.fn();
-    const spy = vi.spyOn(monitorPolicy, "readMonitorPolicy").mockImplementation(() => {
+    const spy = vi.spyOn(monitorPolicy, "readMonitorPolicyForLens").mockImplementation(() => {
       throw new Error("policy_unreadable");
     });
     try {
-      await expect(scoreUnscoredMentions(db, deps(post))).rejects.toThrow("policy_unreadable");
+      const result = await scoreUnscoredMentions(db, deps(post));
+      expect(result).toMatchObject({ scored: 0, failed: 1, skipped: null });
       expect(post).not.toHaveBeenCalled();
       const status = await db.query<{ scoring_status: string }>(
         "select scoring_status from mentions where id = $1",
         [mention.id],
       );
-      expect(status.rows[0]?.scoring_status).toBe("pending");
+      expect(status.rows[0]?.scoring_status).toBe("failed");
     } finally {
       spy.mockRestore();
     }
@@ -930,6 +932,41 @@ describe("scoreUnscoredMentions", () => {
       stale.id,
     ]);
     expect(status.rows[0]?.scoring_status).toBe("scoring");
+  });
+
+  it("scores a brand-media project onto sample topics using lens policy from the claim", async () => {
+    const db = await freshDb();
+    const { owner, project } = await seedOwner(db, "brand@example.com", "Merek QA");
+    await setProjectLens(db, owner.customerId, project.projectId, "brand_media");
+    const mention = await seedMention(db, owner.customerId, project.projectId, {
+      externalId: "bm-1",
+      excerpt: "Liputan kampanye viral",
+      collectedAt: "2026-11-01T00:00:00.000Z",
+    });
+    const post = vi.fn(async (body: unknown) => {
+      const posted = body as PostedBody;
+      expect(Object.keys(posted.questions)).toContain("topic_kampanye");
+      expect(Object.keys(posted.questions)).not.toContain("topic_harga");
+      return systemOne({
+        relevance: 0.9,
+        sentiment: "neutral",
+        confidence: 0.9,
+        topics: [{ id: "kampanye", noul: 0.9 }],
+      });
+    });
+
+    const result = await scoreUnscoredMentions(db, deps(post));
+
+    expect(result).toMatchObject({ scored: 1, failed: 0, skipped: null });
+    expect(result.decisions).toEqual([
+      {
+        mentionId: mention.id,
+        bucket: "included",
+        relevance: "relevant",
+        topics: ["kampanye"],
+        sentimentUncertain: false,
+      },
+    ]);
   });
 });
 

@@ -93,6 +93,8 @@ export function buildDashboard(input: {
   partial: boolean;
   /** When false, Ringkasan hides topic counts (e.g. Merek & Media pending topic approval). */
   showTopicCounts?: boolean;
+  /** Maps counted topic ids to lens labels and limits Topik teratas to this list. */
+  topicLabels?: readonly { id: string; label: string }[];
 }): DashboardModel {
   const window = rangeWindow(input.range, input.now);
   const current = includedIn(input.mentions, window.start, window.end, input.source);
@@ -147,10 +149,16 @@ export function buildDashboard(input: {
     };
   });
 
+  const labelById = new Map((input.topicLabels ?? []).map((row) => [row.id, row.label]));
+  const allowedTopicIds = input.topicLabels ? new Set(input.topicLabels.map((row) => row.id)) : null;
   const topicCounts = new Map<string, number>();
   if (input.showTopicCounts !== false) {
     for (const mention of currentCounted) {
-      for (const topic of mention.topics) topicCounts.set(topic, (topicCounts.get(topic) ?? 0) + 1);
+      for (const topicId of mention.topics) {
+        if (allowedTopicIds && !allowedTopicIds.has(topicId)) continue;
+        const label = labelById.get(topicId) ?? topicId;
+        topicCounts.set(label, (topicCounts.get(label) ?? 0) + 1);
+      }
     }
   }
   const topics = [...topicCounts.entries()]
