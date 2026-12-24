@@ -88,6 +88,27 @@ describe("dashboard screen", () => {
     expect(page).not.toContain('sourceState="Tidak tersedia"');
   });
 
+  it("hides the collection empty state when scored dashboard data is already visible", () => {
+    render(
+      <DashboardScreen
+        {...base}
+        brandName="Tukuliling Phase2"
+        projectId="p-phase2"
+        outcome="none"
+        lastSuccess=""
+        model={touchModel()}
+        collection={{
+          lastSeenAt: null,
+          now: "2026-11-01T00:02:00.000Z",
+          staleSeconds: 90,
+          manualBlocked: false,
+        }}
+      />,
+    );
+    expect(screen.queryByText("Belum ada data.")).toBeNull();
+    expect(screen.getByText("Belum ada pengumpulan data")).toBeTruthy();
+  });
+
   it("names the page when there is no project yet", () => {
     render(<DashboardScreen {...base} brandName={null} outcome="none" lastSuccess="" collection={null} />);
     expect(screen.getByRole("heading", { level: 1, name: "Dasbor" })).toBeTruthy();

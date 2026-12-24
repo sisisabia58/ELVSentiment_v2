@@ -637,19 +637,29 @@ class DemoGemini:
                 snapshot = {}
             totals = snapshot.get("totals") if isinstance(snapshot.get("totals"), dict) else {}
             brand = snapshot.get("brandName") if isinstance(snapshot.get("brandName"), str) else "merek"
+            positif = int(totals.get("positif", 0))
+            netral = int(totals.get("netral", 0))
+            negatif = int(totals.get("negatif", 0))
+            total = int(totals.get("total", 0))
             angka = {
-                "positif": int(totals.get("positif", 0)),
-                "netral": int(totals.get("netral", 0)),
-                "negatif": int(totals.get("negatif", 0)),
-                "total": int(totals.get("total", 0)),
+                "positif": positif,
+                "netral": netral,
+                "negatif": negatif,
+                "total": total,
                 "includedBucket": int(snapshot.get("includedBucket", 0)),
                 "score": snapshot.get("score"),
                 "topik": list(snapshot.get("topics") or []),
                 "shareOfCollectedMentions": list(snapshot.get("shareOfCollectedMentions") or []),
             }
+            score = snapshot.get("score")
+            score_text = f"{score:+d}" if isinstance(score, int) else "belum dihitung"
+            ringkasan = (
+                f"Skor sentimen {score_text} dari {total} sebutan dinilai "
+                f"({positif} positif, {netral} netral, {negatif} negatif) untuk {brand}."
+            )
             return GeminiResult(
                 {
-                    "ringkasan": f"Ringkasan demo untuk {brand} berdasarkan angka terkumpul.",
+                    "ringkasan": ringkasan,
                     "wawasan": ["Sentimen didominasi sebutan positif dalam rentang ini."],
                     "angka": angka,
                 },

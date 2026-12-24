@@ -72,6 +72,10 @@ export function DashboardScreen(props: {
   const included = props.model?.score.kind === "score" ? props.model.score.included : mixedInRange > 0 ? 0 : null;
   const failureCopy = scoringFailureCopy(props.failed ?? 0);
   const runAvailable = !props.runNote;
+  const hasInRangeDashboardData =
+    (props.model?.score.kind === "score" && props.model.score.included > 0) ||
+    (props.model?.mixedInRange ?? 0) > 0;
+  const showCollectionEmptyState = props.outcome === "none" && !hasInRangeDashboardData;
 
   return (
     <WorkspaceShell
@@ -192,7 +196,7 @@ export function DashboardScreen(props: {
                 .
               </p>
             ) : null}
-            {props.outcome === "none" ? (
+            {showCollectionEmptyState ? (
               <EmptyState
                 title="Belum ada data."
                 body={emptyCollectionBody(runAvailable)}

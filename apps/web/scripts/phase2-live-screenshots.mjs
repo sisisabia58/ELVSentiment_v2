@@ -4,8 +4,11 @@ import path from "node:path";
 
 const MEDIA = "/cursor/stores/bc-fe0800a6-33d8-4b3b-b781-f121d02b165c/media";
 const BASE = "http://localhost:43123";
-const TOKEN = "UfG4ACwYgcmK2d5JSDCvx94TAX_HCeHr1M50BwuG8Sw";
-const PROJECT = "dcde8b75-1a90-4a77-9fe9-c061ddf69f17";
+const TOKEN = process.env.PHASE2_SESSION_TOKEN ?? "";
+const PROJECT = process.env.PHASE2_PROJECT_ID ?? "";
+if (!TOKEN || !PROJECT) {
+  throw new Error("PHASE2_SESSION_TOKEN and PHASE2_PROJECT_ID are required");
+}
 const DASBOR = `${BASE}/dasbor?proyek=${PROJECT}&rentang=7`;
 
 async function shot(page, name) {
@@ -26,6 +29,13 @@ const page = await context.newPage();
 await page.goto(DASBOR, { waitUntil: "networkidle" });
 await page.getByLabel("Wawasan narasi").waitFor({ timeout: 60000 });
 await page.getByText("Belum ditinjau").waitFor({ timeout: 60000 });
+await page.waitForFunction(() => {
+  const body = document.querySelector('section[aria-label="Wawasan narasi"] textarea')?.value ?? "";
+  return body.includes("+40") && body.includes("5");
+});
+if ((await page.getByText("Belum ada data.").count()) > 0) {
+  throw new Error("Ringkasan shows collection empty state while scored KPIs are visible");
+}
 await shot(page, "phase2-live-panel.png");
 
 const textarea = page.locator('section[aria-label="Wawasan narasi"] textarea');
@@ -43,7 +53,7 @@ await page.waitForSelector("text=Belum ditinjau", { state: "detached" });
 await shot(page, "phase2-live-reviewed.png");
 
 execSync(
-  "psql postgresql://ubuntu@127.0.0.1:55441/elv_local -c \"update pantau_narratives set status='failed', failure_code='missing_key', edited_body=null, generated_json=null where project_id='dcde8b75-1a90-4a77-9fe9-c061ddf69f17'\"",
+  `psql postgresql://ubuntu@127.0.0.1:55441/elv_local -c "update pantau_narratives set status='failed', failure_code='missing_key', edited_body=null, generated_json=null where project_id='${PROJECT}'"`,
   { stdio: "inherit" },
 );
 await page.reload({ waitUntil: "networkidle" });

@@ -68,6 +68,25 @@ await withCustomer(db, customerId, () =>
   ),
 );
 
+const collectedAt = new Date();
+await client.query(
+  `update project_schedules set last_collected_at = $2::timestamptz where project_id = $1`,
+  [projectId, collectedAt.toISOString()],
+);
+await client.query(
+  `insert into jobs (id, customer_id, project_id, kind, status, status_detail, run_after, created_at)
+   values ($1, $2, $3, 'manual', 'succeeded', null, $4::timestamptz, $4::timestamptz)`,
+  [randomUUID(), customerId, projectId, collectedAt.toISOString()],
+);
+await client.query(
+  `insert into source_status (customer_id, project_id, source, state, detail, last_success_at, updated_at)
+   values ($1, $2, 'threads', 'ready', '', $3::timestamptz, $3::timestamptz),
+          ($1, $2, 'instagram', 'ready', '', $3::timestamptz, $3::timestamptz)
+   on conflict (customer_id, project_id, source) do update
+     set state = excluded.state, last_success_at = excluded.last_success_at, updated_at = excluded.updated_at`,
+  [customerId, projectId, collectedAt.toISOString()],
+);
+
 const now = new Date();
 const samples = [
   { source: "threads", sentiment: "positive", excerpt: "Tukuliling kopinya enak" },

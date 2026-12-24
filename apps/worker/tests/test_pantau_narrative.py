@@ -53,3 +53,8 @@ def test_demo_provider_returns_matching_numbers():
     snapshot = load_fixture()
     out = generate_pantau_narrative(snapshot, client=DemoGemini())
     validate_narrative_numbers(out["body"], snapshot)
+    ringkasan = out["body"]["ringkasan"]
+    totals = snapshot["totals"]
+    assert str(snapshot["score"]) in ringkasan or f"+{snapshot['score']}" in ringkasan
+    assert str(totals["total"]) in ringkasan
+    assert str(totals["positif"]) in ringkasan
