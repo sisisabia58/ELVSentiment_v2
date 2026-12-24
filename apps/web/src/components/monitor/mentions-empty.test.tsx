@@ -137,6 +137,112 @@ function mentionWithTopic(id: string, sentiment: PresentedMention["sentiment"], 
   };
 }
 
+it("shows Tidak tersedia instead of zero sebutan when Google News is unavailable", () => {
+  const mentions = [mentionWithTopic("ig", "neutral", "isu-produk", "instagram")];
+  const ws: Workspace = {
+    ...workspace(true),
+    mentions,
+    topicLabels,
+    sources: [
+      { source: "x", state: "ready", detail: "", lastSuccessAt: null, configured: true },
+      { source: "threads", state: "unavailable", detail: "", lastSuccessAt: null, configured: false },
+      { source: "instagram", state: "ready", detail: "", lastSuccessAt: null, configured: true },
+      { source: "tiktok", state: "unavailable", detail: "", lastSuccessAt: null, configured: false },
+      { source: "youtube", state: "unavailable", detail: "", lastSuccessAt: null, configured: false },
+      { source: "google_news", state: "unavailable", detail: "", lastSuccessAt: null, configured: false },
+    ],
+    credentials: {
+      x: true,
+      threads: false,
+      instagram: true,
+      tiktok: false,
+      youtube: false,
+      google_news: false,
+    },
+  };
+  render(
+    <MentionsScreen
+      workspace={ws}
+      now="2026-11-01T00:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source="google_news"
+      query=""
+    />,
+  );
+  expect(screen.getByText("Tidak tersedia")).toBeTruthy();
+  expect(screen.getByText(/konfigurasi Serper/)).toBeTruthy();
+  expect(screen.queryByText("0 sebutan termasuk")).toBeNull();
+  expect(screen.queryByText(/Belum ada sebutan yang ditemukan pada rentang ini/)).toBeNull();
+});
+
+it("renders Google News in the source filter row", () => {
+  const mentions = [mentionWithTopic("a", "positive", "isu-produk")];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-01T00:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+    />,
+  );
+  const group = screen.getByRole("group", { name: "Sumber" });
+  expect(group).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Google News" }).getAttribute("href")).toContain("sumber=google_news");
+});
+
+it("applies google_news source filter without treating the param as all sources", () => {
+  const mentions = [
+    mentionWithTopic("gn", "neutral", "isu-produk", "google_news"),
+    mentionWithTopic("ig", "neutral", "isu-produk", "instagram"),
+  ];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-01T00:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source="google_news"
+      query=""
+    />,
+  );
+  expect(screen.getByRole("link", { name: "Google News" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
+  expect(screen.getByText(/1–1 dari 1 sebutan/)).toBeTruthy();
+});
+
+it("aligns counts when google_news combines with topik and sentiment", () => {
+  const mentions = [
+    mentionWithTopic("match", "negative", "reputasi", "google_news"),
+    mentionWithTopic("wrong-sentiment", "positive", "reputasi", "google_news"),
+    mentionWithTopic("wrong-source", "negative", "reputasi", "instagram"),
+    mentionWithTopic("wrong-topic", "negative", "isu-produk", "google_news"),
+  ];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-01T00:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source="google_news"
+      sentiment="negative"
+      query=""
+      topik="Reputasi"
+    />,
+  );
+  expect(screen.getByRole("link", { name: "Google News" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByRole("link", { name: "Reputasi" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByRole("link", { name: "Negatif" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
+  expect(screen.getByText(/1–1 dari 1 sebutan/)).toBeTruthy();
+});
+
 it("renders topic filter chips and marks the active topik", () => {
   const mentions = [mentionWithTopic("a", "positive", "isu-produk"), mentionWithTopic("b", "neutral", "reputasi")];
   render(

@@ -6,7 +6,7 @@ import { dedupeStoryMentions } from "@/monitor/story-dedupe";
 import { mentionMatchesPantauSourceFilter } from "@/monitor/source-filter";
 import { SOURCE_NAME, type SourceId } from "@/monitor/sources";
 import { projectHref } from "@/monitor/links";
-import { selectedSourcesReady, type Workspace } from "@/monitor/load";
+import { selectedSourcesReady, unavailableSourceFilterEmptyCopy, type Workspace } from "@/monitor/load";
 import type { PresentedMention, Sentiment } from "@/monitor/present";
 import { ISSUE_CATEGORY_LABEL, SENTIMENT_LABEL, TRIAGE_STATUS_LABEL, UNCERTAIN_LABEL } from "@/monitor/present";
 import { inWindow, parseRangeKey, rangeWindow, windowTimestamp } from "@/monitor/range";
@@ -81,10 +81,15 @@ export function MentionsScreen(props: {
         ? "Sebutan yang mungkin perlu Anda periksa. Semua pemberitahuan tersedia di dasbor ini."
         : "Periksa penilaian yang masih belum pasti sebelum dimasukkan ke ringkasan.";
   const noData = props.workspace.mentions.length === 0 && props.workspace.jobs.length === 0;
+  const unavailableSourceFilter = unavailableSourceFilterEmptyCopy(props.workspace.sources, props.source);
+  const unavailableSourceFilterActive =
+    props.mode === "sebutan" && Boolean(unavailableSourceFilter) && rows.length === 0;
   const runAvailable = props.workspace.project
     ? selectedSourcesReady(props.workspace.project.sources, props.workspace.sources)
     : false;
-  const emptyCopy = noData
+  const emptyCopy = unavailableSourceFilterActive && unavailableSourceFilter
+    ? unavailableSourceFilter
+    : noData
     ? { title: "Belum ada data.", body: emptyCollectionBody(runAvailable) }
     : props.mode === "perlu-perhatian"
       ? { title: "Tidak ada sebutan yang perlu perhatian dalam filter ini.", body: "Ubah filter atau tunggu pengumpulan berikutnya." }
@@ -124,7 +129,7 @@ export function MentionsScreen(props: {
               topicLabels={props.workspace.topicLabels}
               filtersActive={filtersActive}
             />
-            {props.mode === "sebutan" ? (
+            {props.mode === "sebutan" && !unavailableSourceFilterActive ? (
               <p className="text-xs text-muted-foreground">{formatNumber(includedBucket)} sebutan termasuk</p>
             ) : null}
             {slice.length === 0 ? (
@@ -275,6 +280,11 @@ function FilterBar(props: {
         <FilterChip href={href({ sumber: "instagram", halaman: undefined })} current={props.source === "instagram"} label="Instagram" />
         <FilterChip href={href({ sumber: "tiktok", halaman: undefined })} current={props.source === "tiktok"} label="TikTok" />
         <FilterChip href={href({ sumber: "youtube", halaman: undefined })} current={props.source === "youtube"} label={SOURCE_NAME.youtube} />
+        <FilterChip
+          href={href({ sumber: "google_news", halaman: undefined })}
+          current={props.source === "google_news"}
+          label={SOURCE_NAME.google_news}
+        />
       </div>
       {props.mode === "sebutan" ? (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sentimen">
