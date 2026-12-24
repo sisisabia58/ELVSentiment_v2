@@ -15,6 +15,7 @@ import httpx
 
 from sentiment_monitor.collect_once import gate, sources_allowed
 from sentiment_monitor.mention_triage import pantau_triage_enabled, run_pantau_triage_poll
+from sentiment_monitor.pantau_narrative import pantau_narrative_enabled, run_pantau_narrative_poll
 from sentiment_monitor.instant_search import MAX_INFLIGHT, cari_more_enabled, retry_named_summary, run_instant_search_poll, run_question_cycle
 from sentiment_monitor.instant_search_more import run_instant_search_more_poll
 from sentiment_monitor.intent import Keyword
@@ -1008,6 +1009,22 @@ def start_pantau_triage_worker(connect, stop_event, *, log=print):
     return thread
 
 
+def start_pantau_narrative_worker(connect, stop_event, *, log=print):
+    if not pantau_narrative_enabled(os.environ):
+        return None
+
+    def loop():
+        while not stop_event.wait(5):
+            try:
+                run_pantau_narrative_poll(connect)
+            except Exception:
+                _safe_log(log, lambda: format_log("pantau_narrative_cycle_failed"))
+
+    thread = threading.Thread(target=loop, name="pantau-narrative", daemon=True)
+    thread.start()
+    return thread
+
+
 def start_instant_search_more_worker(connect, stop_event, *, log=print):
     if not cari_more_enabled(os.environ):
         return None
@@ -1137,6 +1154,7 @@ def serve(
     instant_thread = start_instant_search_worker(connect, stop_event, log=log)
     start_instant_search_more_worker(connect, stop_event, log=log)
     start_pantau_triage_worker(connect, stop_event, log=log)
+    start_pantau_narrative_worker(connect, stop_event, log=log)
     try:
         while True:
             def claim(conn):
