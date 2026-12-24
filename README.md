@@ -15,6 +15,8 @@ Open `http://127.0.0.1:43123`.
 
 Each project has a `projects.lens` (`customer_voice` or `brand_media`) that changes Ringkasan labels and topic lists without deleting mentions or owner corrections. Keyword variants keep `intent` (`phrase` / `hashtag`) for collection routing and add `keyword_role` (`brand`, `product`, `spokesperson`, `competitor`). Pangsa sebutan terkumpul percentages use `brandShareDenominator`, which excludes mentions matched only by competitor keywords.
 
+**Phase 5 (competitor & crisis):** When a project has at least one competitor keyword, Pantau nav shows **Banding** (`/banding`) for aligned daily trends and pangsa among brand vs competitor entities on collected mentions only. Ringkasan includes a **Status isu per topik** panel (Krisis / Waspada / Normal) from deterministic rules in `config/crisis-defaults.json` (owner overrides in Pengaturan). Gemini does not set crisis status. Sebutan accepts `topik`, `entitas`, and `kata_kunci` query params for drill-down from comparison or crisis evidence.
+
 ## Worker
 
 ```bash

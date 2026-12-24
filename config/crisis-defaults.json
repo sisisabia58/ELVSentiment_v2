@@ -1,0 +1,13 @@
+{
+  "approved": true,
+  "waspada": {
+    "type": "negative_count",
+    "threshold": 3,
+    "window_days": 7
+  },
+  "crisis": {
+    "type": "negative_count",
+    "threshold": 5,
+    "window_days": 7
+  }
+}

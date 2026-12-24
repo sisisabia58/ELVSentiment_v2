@@ -10,6 +10,9 @@ type Filters = {
   q?: string;
   halaman?: string;
   tinjau?: string;
+  topik?: string;
+  entitas?: string;
+  kata_kunci?: string;
 };
 
 async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
@@ -26,6 +29,9 @@ async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
       sentiment={filters.sentimen}
       query={filters.q ?? ""}
       reviewId={filters.tinjau}
+      topik={filters.topik}
+      entitas={filters.entitas}
+      kataKunci={filters.kata_kunci}
     />
   );
 }

@@ -47,6 +47,18 @@ describe("approved scoring and Threads settings", () => {
     expect(topicLabels.fallbackId).toBe("lainnya");
   });
 
+  it("approves crisis defaults for Waspada and Krisis negative_count rules", () => {
+    const crisis = JSON.parse(readFileSync(path.join(REPO_ROOT, "config/crisis-defaults.json"), "utf8")) as {
+      approved?: boolean;
+      waspada?: { threshold?: number; window_days?: number };
+      crisis?: { threshold?: number; window_days?: number };
+    };
+    expect(crisis.approved).toBe(true);
+    expect(crisis.waspada?.threshold).toBe(3);
+    expect(crisis.crisis?.threshold).toBe(5);
+    expect(crisis.waspada?.window_days).toBe(7);
+  });
+
   it("keeps brand-media topic labels unapproved with an empty list", () => {
     const topicLabels = JSON.parse(
       readFileSync(path.join(REPO_ROOT, "config/topic-labels-brand-media.json"), "utf8"),

@@ -6,6 +6,11 @@ import { customerIdFromSessionToken } from "@/auth/session";
 import type { ProjectLens } from "@/domain/lens";
 import { ownsProject, saveProjectConfiguration, type KeywordInput } from "@/projects/handlers";
 import { setProjectLens } from "@/projects/lens";
+import type { CrisisLevel, CrisisRule } from "@/domain/crisis-status";
+import {
+  saveTopicCrisisManualStatus,
+  saveTopicCrisisRules,
+} from "@/projects/crisis-handlers";
 import { readLimits, saveSchedule } from "@/projects/schedules";
 import { loadScheduledSourceAvailability, type SourceId } from "@/monitor/policy";
 import { toPersist, type ScheduleChoice } from "@/monitor/schedule-choice";
@@ -57,6 +62,39 @@ export async function saveScheduleAction(
     const saved = await saveSchedule(deps.db, customerId, projectId, { ...persisted, now: new Date() }, readLimits());
     if (!saved.ok) return { ok: false as const, error: "Jarak jadwal minimal 6 jam." };
     return { ok: true as const, message: "Jadwal tersimpan.", nextRunAt: saved.nextRunAt };
+  });
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function saveTopicCrisisRulesAction(input: {
+  projectId: string;
+  topicId: string;
+  waspada: CrisisRule;
+  crisis: CrisisRule;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const result = await withSessionDeps(async (deps) => {
+    const customerId = await customerIdFromSessionToken(deps.db, await deps.readSessionToken());
+    if (!(await ownsProject(deps.db, customerId, input.projectId))) {
+      return { ok: false as const, error: "Halaman tidak ditemukan atau Anda tidak memiliki akses." };
+    }
+    return saveTopicCrisisRules(deps.db, customerId, input.projectId, input.topicId, input.waspada, input.crisis);
+  });
+  if (result.ok) refresh();
+  return result;
+}
+
+export async function saveTopicCrisisManualStatusAction(input: {
+  projectId: string;
+  topicId: string;
+  manualStatus: CrisisLevel | null;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const result = await withSessionDeps(async (deps) => {
+    const customerId = await customerIdFromSessionToken(deps.db, await deps.readSessionToken());
+    if (!(await ownsProject(deps.db, customerId, input.projectId))) {
+      return { ok: false as const, error: "Halaman tidak ditemukan atau Anda tidak memiliki akses." };
+    }
+    return saveTopicCrisisManualStatus(deps.db, customerId, input.projectId, input.topicId, input.manualStatus);
   });
   if (result.ok) refresh();
   return result;
