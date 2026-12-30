@@ -29,6 +29,8 @@ describe("CrisisStatusPanel", () => {
       />,
     );
     expect(screen.getByText("Waspada")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Lihat bukti/i }).getAttribute("href")).toContain("topik=Harga");
+    const href = screen.getByRole("link", { name: /Lihat bukti/i }).getAttribute("href") ?? "";
+    expect(href).toContain("topik=Harga");
+    expect(href).toContain("bukti_krisis=1");
   });
 });
