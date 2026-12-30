@@ -651,6 +651,27 @@ it("combines crisis-evidence filter with cocok_teks and sentiment", () => {
   expect(screen.getByText(/1–1 dari 1 sebutan/)).toBeTruthy();
 });
 
+it("shows crisis-rule empty copy instead of rentang copy when bukti_krisis has no counting rows", () => {
+  const mentions = [mentionWithTopic("old", "negative", "reputasi")];
+  const old = { ...mentions[0]!, postedAt: "2026-09-01T08:00:00.000Z", collectedAt: "2026-09-01T09:00:00.000Z" };
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions: [old], topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      topik="Reputasi"
+      buktiKrisis
+      crisisEvidenceIds={[]}
+    />,
+  );
+  expect(screen.getByText("Tidak ada sebutan yang dihitung pada aturan krisis untuk topik ini.")).toBeTruthy();
+  expect(screen.queryByText(/Belum ada sebutan yang ditemukan pada rentang ini/)).toBeNull();
+});
+
 it("keeps Google News unavailable empty state when crisis-evidence filter is active", () => {
   const mentions = [mentionWithTopic("gn", "negative", "reputasi", "instagram")];
   const ws: Workspace = {

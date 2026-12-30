@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PresentedMention } from "./present";
 import type { SourceId } from "./sources";
-import { evaluateTopicCrisis } from "./crisis-eval";
+import { crisisRuleCountingMentionIds, evaluateTopicCrisis } from "./crisis-eval";
 import { storyClusterKey } from "./story-cluster";
 
 const rules = {
@@ -159,6 +159,18 @@ describe("evaluateTopicCrisis", () => {
     expect(result.evidenceIds).toHaveLength(5);
     expect(result.evidenceIds).toContain("canon-yt");
     expect(result.evidenceIds).not.toContain("dup-threads");
+  });
+
+  it("counts negatives in rule window without firing", () => {
+    const mentions = [negative("m0", "2026-11-05"), negative("m1", "2026-11-06")];
+    const ids = crisisRuleCountingMentionIds({
+      mentions,
+      topicId: "harga",
+      ...rules,
+      manualStatus: null,
+      windowEnd: now,
+    });
+    expect(new Set(ids)).toEqual(new Set(["m0", "m1"]));
   });
 
   it("honors manual override over evaluation", () => {

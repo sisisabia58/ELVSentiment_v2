@@ -1,4 +1,4 @@
-import { evaluateTopicCrisis } from "./crisis-eval";
+import { crisisRuleCountingMentionIds } from "./crisis-eval";
 import type { PresentedMention } from "./present";
 import { resolveTopicRules, type StoredTopicCrisis } from "../projects/crisis-handlers";
 
@@ -18,7 +18,7 @@ export function resolveTopikToTopicId(
   return topik;
 }
 
-/** Mention ids that count toward the fired crisis rule for this topik (same window and dedupe as evaluation). */
+/** Mention ids that count toward the topic crisis rules in the rule window (same window and dedupe as evaluation). */
 export function crisisEvidenceMentionIds(input: {
   mentions: readonly PresentedMention[];
   topik: string;
@@ -31,7 +31,7 @@ export function crisisEvidenceMentionIds(input: {
   if (!topicId) return [];
   const rules = resolveTopicRules(topicId, input.stored);
   if (!rules) return [];
-  const result = evaluateTopicCrisis({
+  return crisisRuleCountingMentionIds({
     mentions: input.mentions,
     topicId,
     waspadaRule: rules.waspadaRule,
@@ -40,7 +40,6 @@ export function crisisEvidenceMentionIds(input: {
     windowEnd: input.windowEnd,
     source: input.source,
   });
-  return result.evidenceIds;
 }
 
 export function crisisEvidenceIdSet(ids: readonly string[] | null): ReadonlySet<string> | null {

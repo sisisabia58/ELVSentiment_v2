@@ -71,7 +71,31 @@ describe("crisisEvidenceMentionIds", () => {
     expect(new Set(ids)).toEqual(new Set(["m0", "m1", "m2"]));
   });
 
-  it("returns empty when manual override hides evidence", () => {
+  it("returns counting negatives under threshold when status is still Normal", () => {
+    const mentions = ["2026-11-05", "2026-11-06"].map((day, index) => negative(`m${index}`, day));
+    const ids = crisisEvidenceMentionIds({
+      mentions,
+      topik: "Harga",
+      topicLabels,
+      stored: new Map(),
+      windowEnd: now,
+    });
+    expect(new Set(ids)).toEqual(new Set(["m0", "m1"]));
+  });
+
+  it("excludes negatives outside the rule window", () => {
+    const mentions = [negative("old", "2026-10-20")];
+    const ids = crisisEvidenceMentionIds({
+      mentions,
+      topik: "Harga",
+      topicLabels,
+      stored: new Map(),
+      windowEnd: now,
+    });
+    expect(ids).toEqual([]);
+  });
+
+  it("still returns counting mentions when manual override keeps status Normal", () => {
     const mentions = ["2026-11-01", "2026-11-02", "2026-11-03"].map((day, index) =>
       negative(`m${index}`, day),
     );
@@ -92,6 +116,6 @@ describe("crisisEvidenceMentionIds", () => {
       ]),
       windowEnd: now,
     });
-    expect(ids).toEqual([]);
+    expect(ids).toHaveLength(3);
   });
 });

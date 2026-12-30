@@ -130,7 +130,12 @@ export function MentionsScreen(props: {
         ? { title: "Tidak ada penilaian yang perlu diperiksa dalam filter ini.", body: "Penilaian yang belum pasti akan muncul di sini." }
         : searched.length === 0 && rows.length > 0
           ? { title: "Tidak ada sebutan yang sesuai dengan filter ini.", body: "Hapus filter untuk melihat sebutan lain." }
-          : { title: "Belum ada sebutan yang ditemukan pada rentang ini.", body: "Ubah rentang tanggal atau jalankan pengumpulan." };
+          : props.buktiKrisis
+            ? {
+                title: "Tidak ada sebutan yang dihitung pada aturan krisis untuk topik ini.",
+                body: "Sebutan di luar jendela aturan atau di luar filter lain tidak tampil di sini.",
+              }
+            : { title: "Belum ada sebutan yang ditemukan pada rentang ini.", body: "Ubah rentang tanggal atau jalankan pengumpulan." };
 
   return (
     <Frame active={props.mode === "sebutan" ? "/sebutan" : props.mode === "perlu-perhatian" ? "/perlu-perhatian" : "/belum-yakin"} workspace={props.workspace} logout={<LogoutForm />}>
