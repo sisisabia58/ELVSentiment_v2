@@ -11,6 +11,7 @@ import type { PresentedMention, Sentiment } from "@/monitor/present";
 import { ISSUE_CATEGORY_LABEL, SENTIMENT_LABEL, TRIAGE_STATUS_LABEL, UNCERTAIN_LABEL } from "@/monitor/present";
 import { inWindow, parseRangeKey, rangeWindow, windowTimestamp } from "@/monitor/range";
 import { competitorKeywords, mentionMatchesEntityFilter, parseEntitasFilter } from "@/monitor/entity-attribution";
+import { crisisEvidenceIdSet } from "@/monitor/crisis-evidence-filter";
 import {
   mentionMatchesTextMatchFilter,
   parseTextMatchFilter,
@@ -40,6 +41,8 @@ export function MentionsScreen(props: {
   entitas?: string;
   kataKunci?: string;
   cocokTeks?: string;
+  buktiKrisis?: boolean;
+  crisisEvidenceIds?: readonly string[] | null;
 }) {
   const projectId = props.workspace.project?.id ?? null;
   const rangeKey = parseRangeKey(props.range);
@@ -48,11 +51,14 @@ export function MentionsScreen(props: {
   const sentiment = props.sentiment === "positive" || props.sentiment === "neutral" || props.sentiment === "negative" || (showMixed && props.sentiment === "mixed") ? props.sentiment : "";
   const entitas = parseEntitasFilter(props.entitas);
   const cocokTeks = parseTextMatchFilter(props.cocokTeks);
+  const crisisIdSet =
+    props.buktiKrisis && props.mode === "sebutan" ? crisisEvidenceIdSet(props.crisisEvidenceIds ?? []) : null;
   const rows = rowsFor(props.workspace, props.mode, props.source, sentiment, window.start, window.end, {
     topik: props.topik ?? "",
     entitas,
     kataKunci: props.kataKunci ?? "",
     cocokTeks,
+    crisisEvidenceIds: crisisIdSet,
   });
   const searched = props.query
     ? rows.filter((row) => row.excerpt.toLocaleLowerCase("id-ID").includes(props.query.toLocaleLowerCase("id-ID")))
@@ -72,6 +78,7 @@ export function MentionsScreen(props: {
     Boolean(entitas) ||
     Boolean(props.kataKunci) ||
     Boolean(cocokTeks) ||
+    Boolean(props.buktiKrisis) ||
     rangeKey !== "7";
   const listHref = projectHref(pathFor(props.mode), projectId, {
     rentang: rangeKey,
@@ -82,11 +89,22 @@ export function MentionsScreen(props: {
     entitas: entitas || undefined,
     kata_kunci: props.kataKunci || undefined,
     cocok_teks: cocokTeks || undefined,
+    bukti_krisis: props.buktiKrisis ? "1" : undefined,
     halaman: page > 1 ? String(page) : undefined,
   });
   const textMatchLinks =
     props.mode === "sebutan"
-      ? textMatchSummaryLinks(projectId, rangeKey, props.source, sentiment, props.query, props.topik ?? "", entitas, props.kataKunci ?? "")
+      ? textMatchSummaryLinks(
+          projectId,
+          rangeKey,
+          props.source,
+          sentiment,
+          props.query,
+          props.topik ?? "",
+          entitas,
+          props.kataKunci ?? "",
+          props.buktiKrisis ?? false,
+        )
       : undefined;
   const title = props.mode === "sebutan" ? "Sebutan" : props.mode === "perlu-perhatian" ? "Perlu perhatian" : "Belum yakin";
   const subtitle =
@@ -144,7 +162,13 @@ export function MentionsScreen(props: {
               topicLabels={props.workspace.topicLabels}
               filtersActive={filtersActive}
               cocokTeks={cocokTeks}
+              buktiKrisis={props.buktiKrisis ?? false}
             />
+            {props.buktiKrisis ? (
+              <p className="text-xs text-muted-foreground">
+                Menampilkan sebutan yang dihitung pada aturan krisis untuk topik ini (jendela dan deduplikasi cerita sama dengan Ringkasan).
+              </p>
+            ) : null}
             {props.mode === "sebutan" && !unavailableSourceFilterActive ? (
               <p className="text-xs text-muted-foreground">{formatNumber(includedBucket)} sebutan termasuk</p>
             ) : null}
@@ -169,6 +193,7 @@ export function MentionsScreen(props: {
                           entitas: entitas || undefined,
                           kata_kunci: props.kataKunci || undefined,
                           cocok_teks: cocokTeks || undefined,
+                          bukti_krisis: props.buktiKrisis ? "1" : undefined,
                         })}
                         mode={props.mode}
                       />
@@ -181,12 +206,24 @@ export function MentionsScreen(props: {
                 {totalPages > 1 ? (
                   <div className="mt-3 flex gap-3 text-sm">
                     {page > 1 ? (
-                      <Link href={projectHref(pathFor(props.mode), projectId, { ...filterParams(props, rangeKey, sentiment, entitas, cocokTeks), halaman: String(page - 1) })} className="font-medium text-primary">
+                      <Link
+                        href={projectHref(pathFor(props.mode), projectId, {
+                          ...filterParams(props, rangeKey, sentiment, entitas, cocokTeks),
+                          halaman: String(page - 1),
+                        })}
+                        className="font-medium text-primary"
+                      >
                         Sebelumnya
                       </Link>
                     ) : null}
                     {page < totalPages ? (
-                      <Link href={projectHref(pathFor(props.mode), projectId, { ...filterParams(props, rangeKey, sentiment, entitas, cocokTeks), halaman: String(page + 1) })} className="font-medium text-primary">
+                      <Link
+                        href={projectHref(pathFor(props.mode), projectId, {
+                          ...filterParams(props, rangeKey, sentiment, entitas, cocokTeks),
+                          halaman: String(page + 1),
+                        })}
+                        className="font-medium text-primary"
+                      >
                         Berikutnya
                       </Link>
                     ) : null}
@@ -225,7 +262,14 @@ function pathFor(mode: "sebutan" | "perlu-perhatian" | "belum-yakin"): string {
 }
 
 function filterParams(
-  props: { source: string; query: string; topik?: string; entitas?: string; kataKunci?: string; cocokTeks?: string },
+  props: {
+    source: string;
+    query: string;
+    topik?: string;
+    entitas?: string;
+    kataKunci?: string;
+    buktiKrisis?: boolean;
+  },
   rangeKey: string,
   sentiment: string,
   entitas: "" | "merek" | "pesaing",
@@ -240,6 +284,7 @@ function filterParams(
     entitas: entitas || undefined,
     kata_kunci: props.kataKunci || undefined,
     cocok_teks: cocokTeks || undefined,
+    bukti_krisis: props.buktiKrisis ? "1" : undefined,
   };
 }
 
@@ -252,6 +297,7 @@ function textMatchSummaryLinks(
   topik: string,
   entitas: "" | "merek" | "pesaing",
   kataKunci: string,
+  buktiKrisis: boolean,
 ) {
   const shared = {
     rentang: rangeKey,
@@ -261,6 +307,7 @@ function textMatchSummaryLinks(
     topik: topik || undefined,
     entitas: entitas || undefined,
     kata_kunci: kataKunci || undefined,
+    bukti_krisis: buktiKrisis ? "1" : undefined,
     halaman: undefined,
   };
   return {
@@ -282,6 +329,7 @@ function FilterBar(props: {
   topicLabels: readonly { id: string; label: string }[];
   filtersActive: boolean;
   cocokTeks: TextMatchFilter;
+  buktiKrisis: boolean;
 }) {
   const path = pathFor(props.mode);
   const sentiments: Sentiment[] = ["positive", "neutral", "negative"];
@@ -299,6 +347,7 @@ function FilterBar(props: {
       q: props.query || undefined,
       topik: props.topik || undefined,
       cocok_teks: props.cocokTeks || undefined,
+      bukti_krisis: props.buktiKrisis ? "1" : undefined,
       ...extra,
     });
   return (
@@ -311,6 +360,7 @@ function FilterBar(props: {
           {props.sentiment ? <input type="hidden" name="sentimen" value={props.sentiment} /> : null}
           {activeTopikLabel ? <input type="hidden" name="topik" value={activeTopikLabel} /> : null}
           {props.cocokTeks ? <input type="hidden" name="cocok_teks" value={props.cocokTeks} /> : null}
+          {props.buktiKrisis ? <input type="hidden" name="bukti_krisis" value="1" /> : null}
           <input name="q" defaultValue={props.query} placeholder="Cari sebutan" aria-label="Cari sebutan" className="h-11 w-0 min-w-0 flex-1 rounded-lg border border-input-border bg-surface px-3 text-sm" />
           <button type="submit" className="h-11 shrink-0 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Cari</button>
         </form>
@@ -410,13 +460,24 @@ function rowsFor(
   sentiment: Sentiment | "",
   start: Date,
   end: Date,
-  drilldown: { topik: string; entitas: "" | "merek" | "pesaing"; kataKunci: string; cocokTeks: TextMatchFilter },
+  drilldown: {
+    topik: string;
+    entitas: "" | "merek" | "pesaing";
+    kataKunci: string;
+    cocokTeks: TextMatchFilter;
+    crisisEvidenceIds: ReadonlySet<string> | null;
+  },
 ): PresentedMention[] {
   const timestamp = mode === "sebutan"
     ? windowTimestamp
     : (mention: PresentedMention) => mention.manualRoute?.routedAt ?? windowTimestamp(mention);
+  const crisisOnly = drilldown.crisisEvidenceIds !== null;
   const rows = workspace.mentions.filter((mention) => {
-    if (!inWindow(timestamp(mention), start, end)) return false;
+    if (crisisOnly) {
+      if (!drilldown.crisisEvidenceIds!.has(mention.id)) return false;
+    } else if (!inWindow(timestamp(mention), start, end)) {
+      return false;
+    }
     if (!mentionMatchesPantauSourceFilter(mention.source as SourceId, source || undefined)) return false;
     if (sentiment && mention.sentiment !== sentiment) return false;
     if (mode === "sebutan" && !mentionMatchesTextMatchFilter(mention, drilldown.cocokTeks)) return false;

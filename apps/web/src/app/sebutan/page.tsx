@@ -1,6 +1,10 @@
 import { Suspense } from "react";
 import { MentionsScreen } from "@/components/monitor/mentions-view";
+import { withClient } from "@/db/pg";
+import { crisisEvidenceMentionIds, parseCrisisEvidenceFilter } from "@/monitor/crisis-evidence-filter";
 import { requireWorkspace } from "@/monitor/session-page";
+import { parsePantauSourceFilter } from "@/monitor/source-filter";
+import { loadProjectTopicCrisis } from "@/projects/crisis-handlers";
 
 type Filters = {
   proyek?: string;
@@ -14,11 +18,26 @@ type Filters = {
   entitas?: string;
   kata_kunci?: string;
   cocok_teks?: string;
+  bukti_krisis?: string;
 };
 
 async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
   const filters = await searchParams;
-  const { now, workspace } = await requireWorkspace(filters.proyek);
+  const { customerId, now, workspace } = await requireWorkspace(filters.proyek);
+  const buktiKrisis = parseCrisisEvidenceFilter(filters.bukti_krisis);
+  let crisisEvidenceIds: readonly string[] | null = null;
+  if (buktiKrisis && workspace.project) {
+    const source = parsePantauSourceFilter(filters.sumber);
+    const stored = await withClient((db) => loadProjectTopicCrisis(db, customerId, workspace.project!.id));
+    crisisEvidenceIds = crisisEvidenceMentionIds({
+      mentions: workspace.mentions,
+      topik: filters.topik ?? "",
+      topicLabels: workspace.topicLabels,
+      stored,
+      windowEnd: now,
+      source: source === "all" ? undefined : source,
+    });
+  }
   return (
     <MentionsScreen
       workspace={workspace}
@@ -34,6 +53,8 @@ async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
       entitas={filters.entitas}
       kataKunci={filters.kata_kunci}
       cocokTeks={filters.cocok_teks}
+      buktiKrisis={buktiKrisis}
+      crisisEvidenceIds={crisisEvidenceIds}
     />
   );
 }

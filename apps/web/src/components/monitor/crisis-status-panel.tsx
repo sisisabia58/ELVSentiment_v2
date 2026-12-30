@@ -54,8 +54,9 @@ export function CrisisStatusPanel(props: {
                   className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary"
                   href={projectHref("/sebutan", props.projectId, {
                     topik: row.topicLabel,
+                    bukti_krisis: "1",
                     sentimen: "negative",
-                    rentang: "7",
+                    rentang: props.range,
                   })}
                 >
                   Lihat bukti di Sebutan
