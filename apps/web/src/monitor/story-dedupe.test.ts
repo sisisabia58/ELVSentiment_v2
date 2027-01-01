@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { buildDashboard } from "./dashboard";
 import { presentMention, type StoredMention } from "./present";
 import { buildPantauAggregateSnapshot } from "./pantau-snapshot";
+import { textMatchCountsDeduped } from "./relevance";
 import { dedupeStoryMentions, storyIdentityKey } from "./story-dedupe";
 import { storyClusterKey } from "./story-cluster";
 
@@ -92,5 +94,45 @@ describe("dedupeStoryMentions", () => {
     expect(snapshot.totals.total).toBe(2);
     expect(snapshot.includedBucket).toBe(2);
     expect(snapshot.shareOfCollectedMentions.reduce((sum, row) => sum + row.count, 0)).toBe(2);
+  });
+
+  it("dedupes Relevansi teks counts for cross-outlet clusters on Ringkasan", () => {
+    const headline = "Indomie Raup Penghargaan Internasional";
+    const key = storyClusterKey({ title: headline, excerpt: "", url: null });
+    const now = new Date("2026-11-01T12:00:00.000Z");
+    const mentions = [
+      presentMention(
+        stored({
+          id: "a",
+          source: "youtube",
+          excerpt: headline,
+          storyClusterKey: key,
+          associationStatuses: [],
+        }),
+        approved,
+      ),
+      presentMention(
+        stored({
+          id: "b",
+          source: "threads",
+          excerpt: `${headline}!`,
+          storyClusterKey: key,
+          associationStatuses: ["unknown_text"],
+        }),
+        approved,
+      ),
+    ];
+    expect(textMatchCountsDeduped(mentions)).toEqual({ candidates: 1, literal: 0, unknown: 1 });
+    const model = buildDashboard({
+      mentions,
+      range: "7",
+      source: "all",
+      now,
+      attentionUnread: 0,
+      uncertainOpen: 0,
+      partial: false,
+    });
+    expect(model.textMatch).toEqual({ candidates: 1, literal: 0, unknown: 1 });
+    expect(model.includedBucket).toBe(1);
   });
 });

@@ -16,7 +16,7 @@ import {
   mentionMatchesTextMatchFilter,
   parseTextMatchFilter,
   TEXT_MATCH_LABEL,
-  textMatchCounts,
+  textMatchCountsDeduped,
   type TextMatchFilter,
 } from "@/monitor/relevance";
 import { emptyCollectionBody } from "@/monitor/copy";
@@ -68,7 +68,7 @@ export function MentionsScreen(props: {
   const page = Math.min(props.page, totalPages);
   const slice = searched.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const review = props.reviewId ? props.workspace.mentions.find((mention) => mention.id === props.reviewId) ?? null : null;
-  const textMatch = textMatchCounts(searched);
+  const textMatch = textMatchCountsDeduped(searched);
   const missingReview = Boolean(props.reviewId) && !review;
   const filtersActive =
     Boolean(props.query) ||

@@ -3,7 +3,7 @@ import { describeChange, type ChangeTone } from "./format";
 import type { SourceId } from "./policy";
 import type { LegacySentiment, PresentedMention } from "./present";
 import { jakartaDate, mentionInWindow, rangeWindow, type RangeKey, type RangeWindow } from "./range";
-import { textMatchCounts, type TextMatchCounts } from "./relevance";
+import { textMatchCountsDeduped, type TextMatchCounts } from "./relevance";
 import { dedupeStoryMentions } from "./story-dedupe";
 import { includedBucketMentions } from "./window-counts";
 
@@ -98,7 +98,7 @@ export function buildDashboard(input: {
 }): DashboardModel {
   const window = rangeWindow(input.range, input.now);
   const current = includedIn(input.mentions, window.start, window.end, input.source);
-  const textMatch = textMatchCounts(current);
+  const textMatch = textMatchCountsDeduped(current);
   const unknownPostedAt = current.filter((mention) => mention.postedAt === null).length;
   const previous = includedIn(input.mentions, window.previousStart, window.start, input.source);
   const currentCounted = dedupeStoryMentions(current.filter(isCounted));
