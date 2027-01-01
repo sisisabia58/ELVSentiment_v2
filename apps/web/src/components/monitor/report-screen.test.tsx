@@ -44,6 +44,7 @@ describe("ReportScreen", () => {
         range="7"
         source="all"
         crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+        showGoogleNewsSourceFilter={false}
       />,
     );
     expect(screen.getByText(/Belum ditinjau/)).toBeTruthy();
@@ -57,6 +58,7 @@ describe("ReportScreen", () => {
         range="7"
         source="all"
         crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+        showGoogleNewsSourceFilter={false}
       />,
     );
     const button = screen.getByTestId("unduh-pdf");
@@ -73,6 +75,7 @@ describe("ReportScreen", () => {
         range="7"
         source="all"
         crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+        showGoogleNewsSourceFilter={false}
       />,
     );
     expect(screen.getByText(/antreannya panjang/)).toBeTruthy();
@@ -86,6 +89,7 @@ describe("ReportScreen", () => {
         range="7"
         source="all"
         crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+        showGoogleNewsSourceFilter={false}
       />,
     );
     expect(screen.getByText(/Tidak ada frasa pemicu pada sebutan negatif/)).toBeTruthy();
@@ -99,10 +103,42 @@ describe("ReportScreen", () => {
         range="7"
         source="all"
         crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+        showGoogleNewsSourceFilter={false}
       />,
     );
     expect(screen.getByText(/Status isu per topik/)).toBeTruthy();
     expect(screen.getByText(/Harga: Normal/)).toBeTruthy();
+  });
+
+  it("marks active rentang chip and encodes sumber in pdf href", () => {
+    render(
+      <ReportScreen
+        workspace={workspace}
+        exportData={fixtureReportExportDataV1}
+        range="30"
+        source="threads"
+        crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+        showGoogleNewsSourceFilter={false}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "30 hari" }).getAttribute("aria-current")).toBe("true");
+    const button = screen.getByTestId("unduh-pdf");
+    expect(button.getAttribute("data-pdf-href")).toContain("rentang=30");
+    expect(button.getAttribute("data-pdf-href")).toContain("sumber=threads");
+  });
+
+  it("hides Google News source chip when Serper is not configured", () => {
+    render(
+      <ReportScreen
+        workspace={workspace}
+        exportData={fixtureReportExportDataV1}
+        range="7"
+        source=""
+        crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+        showGoogleNewsSourceFilter={false}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: "Google News" })).toBeNull();
   });
 
   it("brand_media empty topics copy in section cards", () => {
@@ -113,6 +149,7 @@ describe("ReportScreen", () => {
         range="7"
         source=""
         crisisTopicsEmptyCopy="Belum ada topik dalam rentang ini."
+        showGoogleNewsSourceFilter={false}
       />,
     );
     expect(screen.getByText(/belum disetujui untuk lens ini/)).toBeTruthy();
