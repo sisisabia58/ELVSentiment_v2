@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { parseKeywordRole, roleLabel, type KeywordRole } from "@/domain/keyword-role";
 import { comparisonEntityLabel, type ComparisonModel } from "@/monitor/competitor-comparison";
+import { brandKeywords, competitorKeywords } from "@/monitor/entity-attribution";
 import { formatNumber } from "@/monitor/format";
 import { lensDashboardCopy } from "@/monitor/policy";
 import { projectHref } from "@/monitor/links";
@@ -10,11 +12,29 @@ import { Frame } from "./shell";
 import type { PantauWindow } from "@/monitor/links";
 import type { Workspace } from "@/monitor/load";
 
+function comparisonKeywordChipLabel(keyword: string, role: KeywordRole): string {
+  if (role === "brand") return keyword;
+  return `${keyword} (${roleLabel(role)})`;
+}
+
+function KeywordFilterChip(props: { href: string; current: boolean; label: string }) {
+  return (
+    <Link
+      href={props.href}
+      aria-current={props.current ? "true" : undefined}
+      className={`inline-flex h-11 items-center rounded-full border px-3 text-sm ${props.current ? "border-primary bg-info-bg font-medium text-primary" : "border-border bg-surface text-foreground"}`}
+    >
+      {props.label}
+    </Link>
+  );
+}
+
 export function ComparisonScreen(props: {
   workspace: Workspace;
   model: ComparisonModel | null;
   range: string;
   source: string;
+  focusKeyword?: string;
   brandName: string;
   logout?: React.ReactNode;
   pantauWindow?: PantauWindow;
@@ -44,7 +64,50 @@ export function ComparisonScreen(props: {
         />
       ) : (
         <div className="mt-5 space-y-4">
-          <RangeSourceLinks projectId={projectId} range={props.range} source={props.source} basePath="/banding" />
+          <RangeSourceLinks
+            projectId={projectId}
+            range={props.range}
+            source={props.source}
+            basePath="/banding"
+            kataKunci={props.focusKeyword}
+          />
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Kata kunci">
+            <KeywordFilterChip
+              href={projectHref("/banding", projectId, {
+                rentang: props.range,
+                sumber: props.source || undefined,
+              })}
+              current={!props.focusKeyword}
+              label="Semua"
+            />
+            {brandKeywords(props.workspace.keywordRoles).map((keyword) => {
+              const role = parseKeywordRole(props.workspace.keywordRoles[keyword]);
+              return (
+                <KeywordFilterChip
+                  key={keyword}
+                  href={projectHref("/banding", projectId, {
+                    rentang: props.range,
+                    sumber: props.source || undefined,
+                    kata_kunci: keyword,
+                  })}
+                  current={props.focusKeyword === keyword}
+                  label={comparisonKeywordChipLabel(keyword, role)}
+                />
+              );
+            })}
+            {competitorKeywords(props.workspace.keywordRoles).map((keyword) => (
+              <KeywordFilterChip
+                key={keyword}
+                href={projectHref("/banding", projectId, {
+                  rentang: props.range,
+                  sumber: props.source || undefined,
+                  kata_kunci: keyword,
+                })}
+                current={props.focusKeyword === keyword}
+                label={comparisonKeywordChipLabel(keyword, "competitor")}
+              />
+            ))}
+          </div>
           <Panel title="Tren sebutan harian" subtitle={`Rentang ${props.range} hari · sumbu tanggal selaras`}>
             <EntityTrendChart model={props.model} />
           </Panel>

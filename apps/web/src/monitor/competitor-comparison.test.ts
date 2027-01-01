@@ -76,6 +76,40 @@ describe("buildComparisonModel", () => {
     expect(model!.shareOfCollected.find((row) => row.entityId === competitorEntityId("murni"))?.count).toBe(1);
   });
 
+  it("narrows pangsa to mentions matching focusKeyword", () => {
+    const model = buildComparisonModel({
+      mentions,
+      range: "7",
+      source: "",
+      now,
+      variantRoles,
+      brandName: "Kopi Kita",
+      topicLabelById: { harga: "Harga" },
+      focusKeyword: "kopi",
+    });
+    const brandShare = model!.shareOfCollected.find((row) => row.entityId === BRAND_ENTITY_ID);
+    expect(brandShare?.count).toBe(1);
+    expect(brandShare?.percent).toBe(100);
+    expect(model!.shareOfCollected.find((row) => row.entityId === competitorEntityId("murni"))?.count).toBe(0);
+    expect(model!.shareOfCollected.find((row) => row.entityId === competitorEntityId("seru"))?.count).toBe(0);
+  });
+
+  it("shows honest zero pangsa when focusing a competitor with no rows", () => {
+    const soloBrand = [mention("b1", "2026-11-05", ["brand"], ["kopi"])];
+    const model = buildComparisonModel({
+      mentions: soloBrand,
+      range: "7",
+      source: "",
+      now,
+      variantRoles,
+      brandName: "Kopi Kita",
+      focusKeyword: "murni",
+    });
+    const competitorShare = model!.shareOfCollected.find((row) => row.entityId === competitorEntityId("murni"));
+    expect(competitorShare?.count).toBe(0);
+    expect(competitorShare?.percent).toBe(0);
+  });
+
   it("returns null without competitor keywords", () => {
     expect(
       buildComparisonModel({
