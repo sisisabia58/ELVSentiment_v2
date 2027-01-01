@@ -17,7 +17,7 @@ import { renderReportPdf } from "./render-pdf";
 describe("renderReportPdf", () => {
   it("returns a buffer and metrics show unreviewed narrative", async () => {
     const metrics = buildPdfMetrics(fixtureReportExportDataV1);
-    expect(metrics.sectionCount).toBe(6);
+    expect(metrics.sectionCount).toBe(7);
     expect(metrics.showsUnreviewedBadge).toBe(true);
     expect(metrics.narrativeReviewed).toBe(false);
     const buffer = await renderReportPdf(fixtureReportExportDataV1, { showTopicCounts: true });

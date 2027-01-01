@@ -6,6 +6,7 @@ import { formatNumber } from "@/monitor/format";
 import { projectHref } from "@/monitor/links";
 import type { Workspace } from "@/monitor/load";
 import { pantauNarrativeUiEnabled } from "@/monitor/pantau-narrative/feature";
+import { crisisPreviewCardBody, CRISIS_SECTION_TITLE } from "@/report/crisis-presentation";
 import { PantauNarrativePanel } from "./pantau-narrative-panel";
 import { EmptyState, PageHeader, Panel } from "./bits";
 import { Frame } from "./shell";
@@ -19,6 +20,10 @@ function sectionCards(data: ReportExportDataV1, showTopics: boolean) {
       body: showTopics
         ? data.snapshot.topics.slice(0, 3).map((topic) => `${topic.label} (${topic.count})`).join(" · ") || "—"
         : "Daftar topik belum disetujui untuk lens ini.",
+    },
+    {
+      title: CRISIS_SECTION_TITLE,
+      body: crisisPreviewCardBody(data.crisis, data.lens, showTopics),
     },
     {
       title: "Pangsa sumber terkumpul",

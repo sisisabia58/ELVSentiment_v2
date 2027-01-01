@@ -49,6 +49,12 @@ describe("ReportScreen", () => {
     expect(button.getAttribute("data-pdf-href")).toContain("rentang=7");
   });
 
+  it("preview card shows crisis levels from export data", () => {
+    render(<ReportScreen workspace={workspace} exportData={fixtureReportExportDataV1} range="7" source="all" />);
+    expect(screen.getByText(/Status isu per topik/)).toBeTruthy();
+    expect(screen.getByText(/Harga: Normal/)).toBeTruthy();
+  });
+
   it("brand_media empty topics copy in section cards", () => {
     render(
       <ReportScreen

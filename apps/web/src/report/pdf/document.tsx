@@ -4,6 +4,7 @@ import { pdfStyles } from "./styles";
 import {
   ComparisonSection,
   CoverSection,
+  CrisisSection,
   MediaSection,
   PdfToc,
   SentimentSection,
@@ -21,7 +22,7 @@ export type PdfMetrics = {
 export function buildPdfMetrics(data: ReportExportDataV1): PdfMetrics {
   const hasComparison =
     Boolean(data.comparison) && (data.comparison?.shareOfCollected.length ?? 0) > 0;
-  const sectionCount = hasComparison ? 6 : 5;
+  const sectionCount = hasComparison ? 7 : 6;
   const showsUnreviewedBadge =
     Boolean(data.narrative.displayBody?.trim()) && data.narrative.reviewedAt === null;
   return {
@@ -50,6 +51,9 @@ export function PantauReportDocument(props: {
       </Page>
       <Page size="A4" style={pdfStyles.page}>
         <TopIssuesSection data={data} showTopics={showTopicCounts} />
+      </Page>
+      <Page size="A4" style={pdfStyles.page}>
+        <CrisisSection data={data} showTopics={showTopicCounts} />
       </Page>
       <Page size="A4" style={pdfStyles.page}>
         <MediaSection data={data} />
