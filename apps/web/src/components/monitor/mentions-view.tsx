@@ -6,7 +6,12 @@ import { dedupeStoryMentions } from "@/monitor/story-dedupe";
 import { mentionMatchesPantauSourceFilter } from "@/monitor/source-filter";
 import { SOURCE_NAME, type SourceId } from "@/monitor/sources";
 import { projectHref } from "@/monitor/links";
-import { selectedSourcesReady, unavailableSourceFilterEmptyCopy, type Workspace } from "@/monitor/load";
+import {
+  pantauGoogleNewsSourceFilterVisible,
+  selectedSourcesReady,
+  unavailableSourceFilterEmptyCopy,
+  type Workspace,
+} from "@/monitor/load";
 import type { PresentedMention, Sentiment } from "@/monitor/present";
 import { ISSUE_CATEGORY_LABEL, SENTIMENT_LABEL, TRIAGE_STATUS_LABEL, UNCERTAIN_LABEL } from "@/monitor/present";
 import { inWindow, parseRangeKey, rangeWindow, windowTimestamp } from "@/monitor/range";
@@ -228,6 +233,7 @@ export function MentionsScreen(props: {
               entitas={entitas}
               kataKunci={props.kataKunci ?? ""}
               hasCompetitor={hasCompetitorKeyword(props.workspace.keywordRoles)}
+              showGoogleNewsSourceFilter={pantauGoogleNewsSourceFilterVisible(props.workspace.sources)}
             />
             {props.buktiKrisis ? (
               <p className="text-xs text-muted-foreground">
@@ -428,6 +434,7 @@ function FilterBar(props: {
   entitas: "" | "merek" | "pesaing";
   kataKunci: string;
   hasCompetitor: boolean;
+  showGoogleNewsSourceFilter: boolean;
 }) {
   const path = pathFor(props.mode);
   const sentiments: Sentiment[] = ["positive", "neutral", "negative"];
@@ -487,11 +494,13 @@ function FilterBar(props: {
         <FilterChip href={href({ sumber: "instagram", halaman: undefined })} current={props.source === "instagram"} label="Instagram" />
         <FilterChip href={href({ sumber: "tiktok", halaman: undefined })} current={props.source === "tiktok"} label="TikTok" />
         <FilterChip href={href({ sumber: "youtube", halaman: undefined })} current={props.source === "youtube"} label={SOURCE_NAME.youtube} />
-        <FilterChip
-          href={href({ sumber: "google_news", halaman: undefined })}
-          current={props.source === "google_news"}
-          label={SOURCE_NAME.google_news}
-        />
+        {props.showGoogleNewsSourceFilter ? (
+          <FilterChip
+            href={href({ sumber: "google_news", halaman: undefined })}
+            current={props.source === "google_news"}
+            label={SOURCE_NAME.google_news}
+          />
+        ) : null}
       </div>
       {props.mode === "sebutan" ? (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sentimen">

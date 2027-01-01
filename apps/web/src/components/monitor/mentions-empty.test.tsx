@@ -17,6 +17,15 @@ function textMatchSummaryLine() {
   return line?.textContent ?? "";
 }
 
+const defaultSourceHealth: Workspace["sources"] = [
+  { source: "x", state: "ready", detail: "", lastSuccessAt: null, configured: true },
+  { source: "threads", state: "unavailable", detail: "", lastSuccessAt: null, configured: false },
+  { source: "instagram", state: "unavailable", detail: "", lastSuccessAt: null, configured: false },
+  { source: "tiktok", state: "unavailable", detail: "", lastSuccessAt: null, configured: false },
+  { source: "youtube", state: "unavailable", detail: "", lastSuccessAt: null, configured: false },
+  { source: "google_news", state: "unavailable", detail: "", lastSuccessAt: null, configured: false },
+];
+
 function workspace(configured: boolean): Workspace {
   return {
     email: "rina@pakgembus.example",
@@ -181,13 +190,41 @@ it("shows Tidak tersedia instead of zero sebutan when Google News is unavailable
   expect(screen.getByText(/konfigurasi Serper/)).toBeTruthy();
   expect(screen.queryByText("0 sebutan termasuk")).toBeNull();
   expect(screen.queryByText(/Belum ada sebutan yang ditemukan pada rentang ini/)).toBeNull();
+  expect(screen.queryByRole("link", { name: "Google News" })).toBeNull();
 });
 
-it("renders Google News in the source filter row", () => {
+it("hides Google News in the source filter row when not configured", () => {
   const mentions = [mentionWithTopic("a", "positive", "isu-produk")];
   render(
     <MentionsScreen
-      workspace={{ ...workspace(true), mentions, topicLabels }}
+      workspace={{ ...workspace(true), mentions, topicLabels, sources: defaultSourceHealth }}
+      now="2026-11-01T00:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+    />,
+  );
+  const group = screen.getByRole("group", { name: "Sumber" });
+  expect(group).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Google News" })).toBeNull();
+});
+
+it("renders Google News in the source filter row when configured", () => {
+  const mentions = [mentionWithTopic("a", "positive", "isu-produk")];
+  const sources: Workspace["sources"] = defaultSourceHealth.map((item) =>
+    item.source === "google_news" ? { ...item, configured: true, state: "ready" } : item,
+  );
+  render(
+    <MentionsScreen
+      workspace={{
+        ...workspace(true),
+        mentions,
+        topicLabels,
+        sources,
+        credentials: { ...workspace(true).credentials, google_news: true },
+      }}
       now="2026-11-01T00:00:00.000Z"
       mode="sebutan"
       page={1}
@@ -206,9 +243,18 @@ it("applies google_news source filter without treating the param as all sources"
     mentionWithTopic("gn", "neutral", "isu-produk", "google_news"),
     mentionWithTopic("ig", "neutral", "isu-produk", "instagram"),
   ];
+  const sources: Workspace["sources"] = defaultSourceHealth.map((item) =>
+    item.source === "google_news" ? { ...item, configured: true, state: "ready" } : item,
+  );
   render(
     <MentionsScreen
-      workspace={{ ...workspace(true), mentions, topicLabels }}
+      workspace={{
+        ...workspace(true),
+        mentions,
+        topicLabels,
+        sources,
+        credentials: { ...workspace(true).credentials, google_news: true },
+      }}
       now="2026-11-01T00:00:00.000Z"
       mode="sebutan"
       page={1}
@@ -229,9 +275,18 @@ it("aligns counts when google_news combines with topik and sentiment", () => {
     mentionWithTopic("wrong-source", "negative", "reputasi", "instagram"),
     mentionWithTopic("wrong-topic", "negative", "isu-produk", "google_news"),
   ];
+  const sources: Workspace["sources"] = defaultSourceHealth.map((item) =>
+    item.source === "google_news" ? { ...item, configured: true, state: "ready" } : item,
+  );
   render(
     <MentionsScreen
-      workspace={{ ...workspace(true), mentions, topicLabels }}
+      workspace={{
+        ...workspace(true),
+        mentions,
+        topicLabels,
+        sources,
+        credentials: { ...workspace(true).credentials, google_news: true },
+      }}
       now="2026-11-01T00:00:00.000Z"
       mode="sebutan"
       page={1}
