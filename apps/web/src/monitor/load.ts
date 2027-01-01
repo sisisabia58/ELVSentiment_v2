@@ -200,6 +200,11 @@ export function unavailableSourceFilterEmptyCopy(
   return { title: "Tidak tersedia", body };
 }
 
+/** Sebutan `FilterBar` Sumber group: show Google News only when collection credentials exist. */
+export function pantauGoogleNewsSourceFilterVisible(sources: readonly SourceHealth[]): boolean {
+  return Boolean(sources.find((item) => item.source === "google_news")?.configured);
+}
+
 export function sourceHealthCopy(health: SourceHealth): string {
   const name = SOURCE_NAME[health.source];
   if (!health.configured) {
