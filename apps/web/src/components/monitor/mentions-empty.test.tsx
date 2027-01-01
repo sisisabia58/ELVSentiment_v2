@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PresentedMention } from "@/monitor/present";
 import type { Workspace } from "@/monitor/load";
+import { buildTopicCrisisViews } from "@/monitor/crisis-load";
 import { MentionsScreen } from "./mentions-view";
 
 vi.mock("next/navigation", () => ({
@@ -824,4 +825,147 @@ it("shows honest empty copy when ada_frasa_pemicu matches no rows", () => {
   );
   expect(screen.getByText("Tidak ada sebutan negatif dengan frasa pemicu tersimpan pada filter ini.")).toBeTruthy();
   expect(screen.queryByText(/antreannya/)).toBeNull();
+});
+
+function waspadaFixtureMentions() {
+  const nowIso = "2026-11-07T12:00:00.000Z";
+  const days = ["2026-11-01", "2026-11-03", "2026-11-05"];
+  const onReputasi = days.map((day, index) => ({
+    ...mentionWithTopic(`waspada-${index}`, "negative", "reputasi"),
+    postedAt: `${day}T08:00:00.000Z`,
+    collectedAt: `${day}T09:00:00.000Z`,
+    excerpt: `keluhan unik ${index}`,
+    url: `https://example.com/${index}`,
+  }));
+  return {
+    nowIso,
+    mentions: [...onReputasi, mentionWithTopic("other-topic", "negative", "isu-produk"), mentionWithTopic("pos", "positive", "reputasi")],
+    views: buildTopicCrisisViews({
+      mentions: onReputasi,
+      topicLabels,
+      stored: new Map(),
+      windowEnd: new Date(nowIso),
+    }),
+    allViews: buildTopicCrisisViews({
+      mentions: [...onReputasi, mentionWithTopic("other-topic", "negative", "isu-produk"), mentionWithTopic("pos", "positive", "reputasi")],
+      topicLabels,
+      stored: new Map(),
+      windowEnd: new Date(nowIso),
+    }),
+  };
+}
+
+it("renders Status isu filter chips with Waspada and Krisis links", () => {
+  const { mentions, allViews, nowIso } = waspadaFixtureMentions();
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now={nowIso}
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      crisisViews={allViews}
+    />,
+  );
+  const group = screen.getByRole("group", { name: "Status isu" });
+  expect(group).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Waspada" }).getAttribute("href")).toContain("status_isu=waspada");
+  expect(screen.getByRole("link", { name: "Krisis" }).getAttribute("href")).toContain("status_isu=crisis");
+});
+
+it("filters status_isu=waspada to included mentions on Waspada topics and aligns counts", () => {
+  const { mentions, allViews, nowIso } = waspadaFixtureMentions();
+  const reputasi = allViews.find((row) => row.topicId === "reputasi");
+  expect(reputasi?.level).toBe("waspada");
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now={nowIso}
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      statusIsu="waspada"
+      crisisViews={allViews}
+    />,
+  );
+  expect(screen.getByRole("link", { name: "Waspada" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByText("4 sebutan termasuk")).toBeTruthy();
+  expect(screen.getByText(/1–4 dari 4 sebutan/)).toBeTruthy();
+});
+
+it("composes status_isu with topik and ada_frasa_pemicu without dropping rentang", () => {
+  const { mentions, allViews, nowIso } = waspadaFixtureMentions();
+  const withPhrase = {
+    ...mentions[0]!,
+    negativeTriggerPhrases: ["antreannya panjang"],
+    storedNegativeTriggerPhrases: ["antreannya panjang"],
+  };
+  const all = [withPhrase, ...mentions.slice(1)];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions: all, topicLabels }}
+      now={nowIso}
+      mode="sebutan"
+      page={1}
+      range="30"
+      source=""
+      topik="Reputasi"
+      query=""
+      statusIsu="waspada"
+      adaFrasaPemicu
+      crisisViews={allViews}
+    />,
+  );
+  expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
+  expect(screen.getByText(/1–1 dari 1 sebutan/)).toBeTruthy();
+});
+
+it("intersects status_isu with bukti_krisis evidence ids", () => {
+  const { mentions, allViews, nowIso } = waspadaFixtureMentions();
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now={nowIso}
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      topik="Reputasi"
+      buktiKrisis
+      crisisEvidenceIds={["waspada-0", "waspada-1"]}
+      statusIsu="waspada"
+      crisisViews={allViews}
+    />,
+  );
+  expect(screen.getByText("2 sebutan termasuk")).toBeTruthy();
+  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+});
+
+it("shows honest empty copy when status_isu=waspada matches no rows", () => {
+  const mentions = [mentionWithTopic("solo", "negative", "isu-produk")];
+  const views = buildTopicCrisisViews({
+    mentions,
+    topicLabels,
+    stored: new Map(),
+    windowEnd: new Date("2026-11-07T12:00:00.000Z"),
+  });
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      statusIsu="waspada"
+      crisisViews={views}
+    />,
+  );
+  expect(screen.getByText("Tidak ada sebutan pada topik yang saat ini Waspada pada filter ini.")).toBeTruthy();
 });

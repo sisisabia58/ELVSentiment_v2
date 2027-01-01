@@ -12,6 +12,13 @@ import { ISSUE_CATEGORY_LABEL, SENTIMENT_LABEL, TRIAGE_STATUS_LABEL, UNCERTAIN_L
 import { inWindow, parseRangeKey, rangeWindow, windowTimestamp } from "@/monitor/range";
 import { competitorKeywords, mentionMatchesEntityFilter, parseEntitasFilter } from "@/monitor/entity-attribution";
 import { crisisEvidenceIdSet } from "@/monitor/crisis-evidence-filter";
+import type { TopicCrisisView } from "@/monitor/crisis-load";
+import {
+  mentionMatchesStatusIsuFilter,
+  STATUS_ISU_FILTER_LABEL,
+  topicIdsAtStatusIsuLevel,
+  type StatusIsuListFilter,
+} from "@/monitor/crisis-status-filter";
 import {
   mentionMatchesTextMatchFilter,
   parseTextMatchFilter,
@@ -46,6 +53,8 @@ export function MentionsScreen(props: {
   crisisEvidenceIds?: readonly string[] | null;
   adaFrasaPemicu?: boolean;
   frasa?: string | null;
+  statusIsu?: StatusIsuListFilter | null;
+  crisisViews?: readonly TopicCrisisView[];
 }) {
   const projectId = props.workspace.project?.id ?? null;
   const rangeKey = parseRangeKey(props.range);
@@ -56,6 +65,11 @@ export function MentionsScreen(props: {
   const cocokTeks = parseTextMatchFilter(props.cocokTeks);
   const crisisIdSet =
     props.buktiKrisis && props.mode === "sebutan" ? crisisEvidenceIdSet(props.crisisEvidenceIds ?? []) : null;
+  const statusIsu = props.statusIsu ?? null;
+  const statusIsuTopicIds =
+    props.mode === "sebutan" && statusIsu
+      ? topicIdsAtStatusIsuLevel(props.crisisViews ?? [], statusIsu)
+      : null;
   const rows = rowsFor(props.workspace, props.mode, props.source, sentiment, window.start, window.end, {
     topik: props.topik ?? "",
     entitas,
@@ -64,6 +78,7 @@ export function MentionsScreen(props: {
     crisisEvidenceIds: crisisIdSet,
     adaFrasaPemicu: props.adaFrasaPemicu ?? false,
     frasa: props.frasa ?? null,
+    statusIsuTopicIds,
   });
   const searched = props.query
     ? rows.filter((row) => row.excerpt.toLocaleLowerCase("id-ID").includes(props.query.toLocaleLowerCase("id-ID")))
@@ -86,6 +101,7 @@ export function MentionsScreen(props: {
     Boolean(props.buktiKrisis) ||
     Boolean(props.adaFrasaPemicu) ||
     Boolean(props.frasa) ||
+    Boolean(statusIsu) ||
     rangeKey !== "7";
   const listHref = projectHref(pathFor(props.mode), projectId, {
     rentang: rangeKey,
@@ -99,6 +115,7 @@ export function MentionsScreen(props: {
     bukti_krisis: props.buktiKrisis ? "1" : undefined,
     ada_frasa_pemicu: props.adaFrasaPemicu ? "1" : undefined,
     frasa: props.frasa || undefined,
+    status_isu: statusIsu || undefined,
     halaman: page > 1 ? String(page) : undefined,
   });
   const textMatchLinks =
@@ -115,6 +132,7 @@ export function MentionsScreen(props: {
           props.buktiKrisis ?? false,
           props.adaFrasaPemicu ?? false,
           props.frasa ?? null,
+          statusIsu,
         )
       : undefined;
   const title = props.mode === "sebutan" ? "Sebutan" : props.mode === "perlu-perhatian" ? "Perlu perhatian" : "Belum yakin";
@@ -146,7 +164,12 @@ export function MentionsScreen(props: {
                 title: "Tidak ada sebutan yang dihitung pada aturan krisis untuk topik ini.",
                 body: "Sebutan di luar jendela aturan atau di luar filter lain tidak tampil di sini.",
               }
-            : props.adaFrasaPemicu || props.frasa
+            : statusIsu
+              ? {
+                  title: `Tidak ada sebutan pada topik yang saat ini ${STATUS_ISU_FILTER_LABEL[statusIsu]} pada filter ini.`,
+                  body: "Ubah rentang, sumber, atau hapus filter status isu untuk melihat sebutan lain.",
+                }
+              : props.adaFrasaPemicu || props.frasa
               ? {
                   title: "Tidak ada sebutan negatif dengan frasa pemicu tersimpan pada filter ini.",
                   body: "Hapus filter untuk melihat sebutan lain.",
@@ -186,6 +209,7 @@ export function MentionsScreen(props: {
               buktiKrisis={props.buktiKrisis ?? false}
               adaFrasaPemicu={props.adaFrasaPemicu ?? false}
               frasa={props.frasa ?? null}
+              statusIsu={statusIsu}
             />
             {props.buktiKrisis ? (
               <p className="text-xs text-muted-foreground">
@@ -219,6 +243,7 @@ export function MentionsScreen(props: {
                           bukti_krisis: props.buktiKrisis ? "1" : undefined,
                           ada_frasa_pemicu: props.adaFrasaPemicu ? "1" : undefined,
                           frasa: props.frasa || undefined,
+                          status_isu: statusIsu || undefined,
                         })}
                         mode={props.mode}
                         projectId={projectId}
@@ -232,6 +257,7 @@ export function MentionsScreen(props: {
                         cocokTeks={cocokTeks}
                         buktiKrisis={props.buktiKrisis ?? false}
                         adaFrasaPemicu={props.adaFrasaPemicu ?? false}
+                        statusIsu={statusIsu}
                       />
                     </li>
                   ))}
@@ -307,6 +333,7 @@ function filterParams(
     buktiKrisis?: boolean;
     adaFrasaPemicu?: boolean;
     frasa?: string | null;
+    statusIsu?: StatusIsuListFilter | null;
   },
   rangeKey: string,
   sentiment: string,
@@ -325,6 +352,7 @@ function filterParams(
     bukti_krisis: props.buktiKrisis ? "1" : undefined,
     ada_frasa_pemicu: props.adaFrasaPemicu ? "1" : undefined,
     frasa: props.frasa || undefined,
+    status_isu: props.statusIsu || undefined,
   };
 }
 
@@ -340,6 +368,7 @@ function textMatchSummaryLinks(
   buktiKrisis: boolean,
   adaFrasaPemicu: boolean,
   frasa: string | null,
+  statusIsu: StatusIsuListFilter | null,
 ) {
   const shared = {
     rentang: rangeKey,
@@ -352,6 +381,7 @@ function textMatchSummaryLinks(
     bukti_krisis: buktiKrisis ? "1" : undefined,
     ada_frasa_pemicu: adaFrasaPemicu ? "1" : undefined,
     frasa: frasa || undefined,
+    status_isu: statusIsu || undefined,
     halaman: undefined,
   };
   return {
@@ -376,6 +406,7 @@ function FilterBar(props: {
   buktiKrisis: boolean;
   adaFrasaPemicu: boolean;
   frasa: string | null;
+  statusIsu: StatusIsuListFilter | null;
 }) {
   const path = pathFor(props.mode);
   const sentiments: Sentiment[] = ["positive", "neutral", "negative"];
@@ -396,6 +427,7 @@ function FilterBar(props: {
       bukti_krisis: props.buktiKrisis ? "1" : undefined,
       ada_frasa_pemicu: props.adaFrasaPemicu ? "1" : undefined,
       frasa: props.frasa || undefined,
+      status_isu: props.statusIsu || undefined,
       ...extra,
     });
   return (
@@ -411,6 +443,7 @@ function FilterBar(props: {
           {props.buktiKrisis ? <input type="hidden" name="bukti_krisis" value="1" /> : null}
           {props.adaFrasaPemicu ? <input type="hidden" name="ada_frasa_pemicu" value="1" /> : null}
           {props.frasa ? <input type="hidden" name="frasa" value={props.frasa} /> : null}
+          {props.statusIsu ? <input type="hidden" name="status_isu" value={props.statusIsu} /> : null}
           <input name="q" defaultValue={props.query} placeholder="Cari sebutan" aria-label="Cari sebutan" className="h-11 w-0 min-w-0 flex-1 rounded-lg border border-input-border bg-surface px-3 text-sm" />
           <button type="submit" className="h-11 shrink-0 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Cari</button>
         </form>
@@ -473,6 +506,25 @@ function FilterBar(props: {
           />
         </div>
       ) : null}
+      {props.mode === "sebutan" ? (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Status isu">
+          <FilterChip
+            href={href({ status_isu: undefined, halaman: undefined })}
+            current={!props.statusIsu}
+            label="Semua"
+          />
+          <FilterChip
+            href={href({ status_isu: "waspada", halaman: undefined })}
+            current={props.statusIsu === "waspada"}
+            label="Waspada"
+          />
+          <FilterChip
+            href={href({ status_isu: "crisis", halaman: undefined })}
+            current={props.statusIsu === "crisis"}
+            label="Krisis"
+          />
+        </div>
+      ) : null}
       {props.mode === "sebutan" && props.topicLabels.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Topik">
           <FilterChip href={href({ topik: undefined, halaman: undefined })} current={!props.topik} label="Semua topik" />
@@ -532,6 +584,7 @@ function rowsFor(
     crisisEvidenceIds: ReadonlySet<string> | null;
     adaFrasaPemicu: boolean;
     frasa: string | null;
+    statusIsuTopicIds: ReadonlySet<string> | null;
   },
 ): PresentedMention[] {
   const timestamp = mode === "sebutan"
@@ -549,6 +602,9 @@ function rowsFor(
     if (mode === "sebutan" && !mentionMatchesTextMatchFilter(mention, drilldown.cocokTeks)) return false;
     if (mode === "sebutan" && drilldown.adaFrasaPemicu && !mentionMatchesAdaFrasaPemicuFilter(mention)) return false;
     if (mode === "sebutan" && drilldown.frasa && !mentionMatchesFrasaDrilldown(mention, drilldown.frasa)) return false;
+    if (mode === "sebutan" && drilldown.statusIsuTopicIds !== null && !mentionMatchesStatusIsuFilter(mention, drilldown.statusIsuTopicIds)) {
+      return false;
+    }
     if (mode === "perlu-perhatian") return mention.needsAttention;
     if (mode === "belum-yakin") return mention.bucket === "not_sure";
     if (!mentionMatchesTopik(mention, drilldown.topik, workspace.topicLabels)) return false;
@@ -588,6 +644,7 @@ function MentionLine(props: {
   cocokTeks: TextMatchFilter;
   buktiKrisis: boolean;
   adaFrasaPemicu: boolean;
+  statusIsu: StatusIsuListFilter | null;
 }) {
   const mention = props.mention;
   const phraseHref =
@@ -604,6 +661,7 @@ function MentionLine(props: {
             cocok_teks: props.cocokTeks || undefined,
             bukti_krisis: props.buktiKrisis ? "1" : undefined,
             ada_frasa_pemicu: props.adaFrasaPemicu ? "1" : undefined,
+            status_isu: props.statusIsu || undefined,
             frasa: phrase,
             halaman: undefined,
           })
