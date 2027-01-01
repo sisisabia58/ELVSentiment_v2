@@ -46,6 +46,14 @@ export const fixtureReportExportDataV1: ReportExportDataV1 = {
     ],
     sharedTopics: [],
   },
+  negativeTriggerHighlights: [
+    {
+      mentionId: "m-fixture-neg",
+      excerpt: "Antrean panjang di outlet",
+      topicLabel: "Harga",
+      phrases: ["antreannya panjang"],
+    },
+  ],
   crisis: [
     {
       topicId: "harga",

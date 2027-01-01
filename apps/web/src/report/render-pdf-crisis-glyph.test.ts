@@ -11,4 +11,12 @@ describe("renderReportPdf crisis rule glyphs", () => {
     expect(joined).toContain("≥3 sebutan negatif dalam 7 hari");
     expect(joined).not.toMatch(/e3sebutan/);
   });
+
+  it("extracted PDF text includes Frasa pemicu verbatim from export", async () => {
+    const buffer = await renderReportPdf(fixtureReportExportDataV1, { showTopicCounts: true });
+    const { text } = await extractText(new Uint8Array(buffer));
+    const joined = Array.isArray(text) ? text.join("\n") : text;
+    expect(joined).toContain("Frasa pemicu");
+    expect(joined).toContain("antreannya panjang");
+  });
 });
