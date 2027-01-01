@@ -94,7 +94,30 @@ describe("workspace shell", () => {
     const banding = screen.getByRole("link", { name: "Banding" }).getAttribute("href") ?? "";
     expect(banding).toContain("rentang=30");
     expect(banding).toContain("sumber=instagram");
-    expect(screen.getByRole("link", { name: "Pengumpulan" }).getAttribute("href")).toBe("/pengumpulan?proyek=p1");
+    const perlu = screen.getByRole("link", { name: /Perlu perhatian/ }).getAttribute("href") ?? "";
+    expect(perlu).toContain("rentang=30");
+    expect(perlu).toContain("sumber=instagram");
+    expect(perlu).not.toContain("status_isu=");
+    const belum = screen.getByRole("link", { name: /Belum yakin/ }).getAttribute("href") ?? "";
+    expect(belum).toContain("rentang=30");
+    expect(belum).toContain("sumber=instagram");
+    const pengumpulan = screen.getByRole("link", { name: "Pengumpulan" }).getAttribute("href") ?? "";
+    expect(pengumpulan).toContain("rentang=30");
+    expect(pengumpulan).toContain("sumber=instagram");
+  });
+
+  it("preserves rentang on Pantau nav from review queue routes", () => {
+    render(
+      <WorkspaceShell {...baseProps} active="/perlu-perhatian" pantauWindow={{ rentang: "30", sumber: "instagram" }}>
+        <p>Konten</p>
+      </WorkspaceShell>,
+    );
+    const laporan = screen.getByRole("link", { name: "Laporan" }).getAttribute("href") ?? "";
+    expect(laporan).toContain("rentang=30");
+    expect(laporan).toContain("sumber=instagram");
+    const dasbor = screen.getByRole("link", { name: "Ringkasan" }).getAttribute("href") ?? "";
+    expect(dasbor).toContain("rentang=30");
+    expect(dasbor).toContain("sumber=instagram");
   });
 
   it("passes only rentang to Laporan when sumber is absent", () => {

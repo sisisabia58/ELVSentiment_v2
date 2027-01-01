@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { LogoutForm } from "@/components/logout-form";
 import { formatWib } from "@/monitor/format";
-import { projectHref } from "@/monitor/links";
+import { projectHref, type PantauWindow } from "@/monitor/links";
 import type { Workspace } from "@/monitor/load";
 import { sourceHealthCopy } from "@/monitor/load";
 import { SOURCE_NAME } from "@/monitor/policy";
@@ -18,13 +18,14 @@ export function CollectionView(props: {
   staleSeconds: number;
   onRun: () => Promise<{ ok: boolean; error?: string }>;
   runNote?: string | null;
+  pantauWindow?: PantauWindow;
 }) {
   const project = props.workspace.project;
   const stale =
     props.workspace.control.lastSeenAt === null ||
     new Date(props.now).getTime() - new Date(props.workspace.control.lastSeenAt).getTime() > props.staleSeconds * 1000;
   return (
-    <Frame active="/pengumpulan" workspace={props.workspace} logout={<LogoutForm />}>
+    <Frame active="/pengumpulan" workspace={props.workspace} logout={<LogoutForm />} pantauWindow={props.pantauWindow}>
       <PageHeader
         title="Pengumpulan"
         subtitle={project ? "Status sumber data dan riwayat proses pengumpulan sebutan." : "Belum ada proyek. Tambahkan merek untuk mulai memantau."}

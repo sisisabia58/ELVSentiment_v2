@@ -9,7 +9,15 @@ export function projectHref(path: string, projectId: string | null | undefined, 
 }
 
 /** Pantau routes that share the dashboard analysis window (`rentang`, `sumber`). */
-export const PANTAU_NAV_WINDOW_PATHS = new Set(["/dasbor", "/sebutan", "/banding", "/laporan"]);
+export const PANTAU_NAV_WINDOW_PATHS = new Set([
+  "/dasbor",
+  "/sebutan",
+  "/banding",
+  "/laporan",
+  "/perlu-perhatian",
+  "/belum-yakin",
+  "/pengumpulan",
+]);
 
 export type PantauWindow = {
   rentang?: string;
