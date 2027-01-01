@@ -1,14 +1,8 @@
 import { crisisLevelLabel } from "@/domain/crisis-status";
 import type { TopicCrisisView } from "@/monitor/crisis-load";
 import { formatNumber } from "@/monitor/format";
-import type { ProjectLens } from "@/monitor/lens";
-import { lensDashboardCopy } from "@/monitor/policy";
 
 export const CRISIS_SECTION_TITLE = "Status isu per topik";
-
-export function crisisTopicsEmptyCopy(lens: ProjectLens): string {
-  return lensDashboardCopy(lens).topicsEmpty;
-}
 
 export function crisisRowSummaryText(row: TopicCrisisView): string {
   if (row.ruleFired) return row.ruleSummary;
@@ -39,11 +33,11 @@ export function crisisReportLines(rows: readonly TopicCrisisView[]): CrisisRepor
 
 export function crisisPreviewCardBody(
   rows: readonly TopicCrisisView[],
-  lens: ProjectLens,
   showTopics: boolean,
+  topicsEmptyCopy: string,
 ): string {
   if (!showTopics || rows.length === 0) {
-    return crisisTopicsEmptyCopy(lens);
+    return topicsEmptyCopy;
   }
   return crisisReportLines(rows)
     .map((line) => `${line.topicLabel}: ${line.levelLabel} — ${line.summary}`)

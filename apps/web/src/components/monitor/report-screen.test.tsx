@@ -37,12 +37,28 @@ afterEach(() => cleanup());
 
 describe("ReportScreen", () => {
   it("shows Belum ditinjau when narrative is unreviewed", () => {
-    render(<ReportScreen workspace={workspace} exportData={fixtureReportExportDataV1} range="7" source="all" />);
+    render(
+      <ReportScreen
+        workspace={workspace}
+        exportData={fixtureReportExportDataV1}
+        range="7"
+        source="all"
+        crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+      />,
+    );
     expect(screen.getByText(/Belum ditinjau/)).toBeTruthy();
   });
 
   it("export button encodes pdf query string", () => {
-    render(<ReportScreen workspace={workspace} exportData={fixtureReportExportDataV1} range="7" source="all" />);
+    render(
+      <ReportScreen
+        workspace={workspace}
+        exportData={fixtureReportExportDataV1}
+        range="7"
+        source="all"
+        crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+      />,
+    );
     const button = screen.getByTestId("unduh-pdf");
     expect(button.getAttribute("data-pdf-href")).toContain("/api/laporan/pdf");
     expect(button.getAttribute("data-pdf-href")).toContain("proyek=p1");
@@ -50,7 +66,15 @@ describe("ReportScreen", () => {
   });
 
   it("preview card shows crisis levels from export data", () => {
-    render(<ReportScreen workspace={workspace} exportData={fixtureReportExportDataV1} range="7" source="all" />);
+    render(
+      <ReportScreen
+        workspace={workspace}
+        exportData={fixtureReportExportDataV1}
+        range="7"
+        source="all"
+        crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+      />,
+    );
     expect(screen.getByText(/Status isu per topik/)).toBeTruthy();
     expect(screen.getByText(/Harga: Normal/)).toBeTruthy();
   });
@@ -62,6 +86,7 @@ describe("ReportScreen", () => {
         exportData={fixtureReportExportDataV1}
         range="7"
         source=""
+        crisisTopicsEmptyCopy="Belum ada topik dalam rentang ini."
       />,
     );
     expect(screen.getByText(/belum disetujui untuk lens ini/)).toBeTruthy();

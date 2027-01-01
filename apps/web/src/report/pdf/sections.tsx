@@ -3,11 +3,8 @@ import { lensLabel } from "@/domain/lens";
 import { comparisonEntityLabel } from "@/monitor/competitor-comparison";
 import { formatWib } from "@/monitor/format";
 import type { ReportExportDataV1 } from "../report-export-data";
-import {
-  CRISIS_SECTION_TITLE,
-  crisisReportLines,
-  crisisTopicsEmptyCopy,
-} from "../crisis-presentation";
+import { lensDashboardCopy } from "@/monitor/policy";
+import { CRISIS_SECTION_TITLE, crisisReportLines } from "../crisis-presentation";
 import { comparisonBarsSvg, sentimentStackSvg, trendLineSvg } from "../chart-svg";
 import { pdfStyles } from "./styles";
 
@@ -84,7 +81,7 @@ export function CrisisSection({
     <View>
       <Text style={pdfStyles.sectionTitle}>{CRISIS_SECTION_TITLE}</Text>
       {!showTopics || data.crisis.length === 0 ? (
-        <Text style={pdfStyles.body}>{crisisTopicsEmptyCopy(data.lens)}</Text>
+        <Text style={pdfStyles.body}>{lensDashboardCopy(data.lens).topicsEmpty}</Text>
       ) : (
         crisisReportLines(data.crisis).map((line) => (
           <View key={line.topicLabel} style={{ marginBottom: 8 }}>

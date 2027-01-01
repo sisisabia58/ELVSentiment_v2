@@ -4,7 +4,6 @@ import {
   crisisPreviewCardBody,
   crisisReportLines,
   crisisRowSummaryText,
-  crisisTopicsEmptyCopy,
 } from "./crisis-presentation";
 
 const waspadaRow: TopicCrisisView = {
@@ -38,13 +37,13 @@ describe("crisis presentation for Laporan", () => {
   });
 
   it("preview card mirrors PDF lines", () => {
-    const body = crisisPreviewCardBody([waspadaRow], "customer_voice", true);
+    const body = crisisPreviewCardBody([waspadaRow], true, "empty");
     expect(body).toContain("Harga: Waspada");
     expect(body).toContain("≥3 sebutan negatif dalam 7 hari");
   });
 
-  it("empty copy matches Ringkasan lens policy", () => {
-    expect(crisisTopicsEmptyCopy("customer_voice")).toBe("Belum ada topik yang dapat ditampilkan.");
-    expect(crisisPreviewCardBody([], "customer_voice", false)).toBe(crisisTopicsEmptyCopy("customer_voice"));
+  it("preview uses server-provided empty copy", () => {
+    const empty = "Belum ada topik yang dapat ditampilkan.";
+    expect(crisisPreviewCardBody([], false, empty)).toBe(empty);
   });
 });

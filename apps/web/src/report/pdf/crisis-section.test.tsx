@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TopicCrisisView } from "@/monitor/crisis-load";
-import { crisisReportLines, crisisTopicsEmptyCopy } from "../crisis-presentation";
+import { lensDashboardCopy } from "@/monitor/policy";
+import { crisisReportLines } from "../crisis-presentation";
 import { fixtureReportExportDataV1 } from "../fixtures/export-data";
 
 describe("CrisisSection PDF content", () => {
@@ -12,7 +13,7 @@ describe("CrisisSection PDF content", () => {
   });
 
   it("shows lens empty copy when topics are not shown", () => {
-    expect(crisisTopicsEmptyCopy(fixtureReportExportDataV1.lens)).toBe(
+    expect(lensDashboardCopy(fixtureReportExportDataV1.lens).topicsEmpty).toBe(
       "Belum ada topik yang dapat ditampilkan.",
     );
     expect(crisisReportLines([] as TopicCrisisView[])).toEqual([]);
