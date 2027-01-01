@@ -3,9 +3,8 @@ import { comparisonEntityLabel, type ComparisonModel } from "@/monitor/competito
 import { formatNumber } from "@/monitor/format";
 import { lensDashboardCopy } from "@/monitor/policy";
 import { projectHref } from "@/monitor/links";
-import type { SourceId } from "@/monitor/sources";
-import { SOURCE_NAME } from "@/monitor/sources";
 import { EmptyState, PageHeader, Panel } from "./bits";
+import { RangeSourceLinks } from "./range-source-links";
 import { EntityTrendChart } from "./comparison-charts";
 import { Frame } from "./shell";
 import type { Workspace } from "@/monitor/load";
@@ -43,7 +42,7 @@ export function ComparisonScreen(props: {
         />
       ) : (
         <div className="mt-5 space-y-4">
-          <RangeSourceLinks projectId={projectId} range={props.range} source={props.source} />
+          <RangeSourceLinks projectId={projectId} range={props.range} source={props.source} basePath="/banding" />
           <Panel title="Tren sebutan harian" subtitle={`Rentang ${props.range} hari · sumbu tanggal selaras`}>
             <EntityTrendChart model={props.model} />
           </Panel>
@@ -99,48 +98,5 @@ export function ComparisonScreen(props: {
         </div>
       )}
     </Frame>
-  );
-}
-
-function RangeSourceLinks(props: { projectId: string | null; range: string; source: string }) {
-  const ranges = ["7", "30", "90"];
-  const sources: { id: SourceId | ""; label: string }[] = [
-    { id: "", label: "Semua sumber" },
-    { id: "x", label: "X (Twitter)" },
-    { id: "threads", label: "Threads" },
-    { id: "instagram", label: "Instagram" },
-    { id: "tiktok", label: "TikTok" },
-    { id: "youtube", label: SOURCE_NAME.youtube },
-  ];
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Rentang tanggal">
-        {ranges.map((key) => (
-          <Link
-            key={key}
-            href={projectHref("/banding", props.projectId, { rentang: key, sumber: props.source || undefined })}
-            aria-current={props.range === key ? "true" : undefined}
-            className={`inline-flex h-11 items-center rounded-lg px-3 text-sm ${props.range === key ? "bg-info-bg font-medium text-primary" : "text-muted-foreground"}`}
-          >
-            {key} hari
-          </Link>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Sumber">
-        {sources.map((item) => (
-          <Link
-            key={item.label}
-            href={projectHref("/banding", props.projectId, {
-              rentang: props.range,
-              sumber: item.id || undefined,
-            })}
-            aria-current={props.source === item.id ? "true" : undefined}
-            className={`inline-flex h-11 items-center rounded-full border px-3 text-sm ${props.source === item.id ? "border-primary bg-info-bg font-medium text-primary" : "border-border"}`}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </div>
-    </div>
   );
 }

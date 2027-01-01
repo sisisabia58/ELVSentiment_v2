@@ -105,6 +105,38 @@ describe("ReportScreen", () => {
     expect(screen.getByText(/Harga: Normal/)).toBeTruthy();
   });
 
+  it("marks active rentang chip and encodes sumber in pdf href", () => {
+    render(
+      <ReportScreen
+        workspace={workspace}
+        exportData={fixtureReportExportDataV1}
+        range="30"
+        source="threads"
+        crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+      />,
+    );
+    expect(screen.getByRole("link", { name: "30 hari" }).getAttribute("aria-current")).toBe("true");
+    const button = screen.getByTestId("unduh-pdf");
+    expect(button.getAttribute("data-pdf-href")).toContain("rentang=30");
+    expect(button.getAttribute("data-pdf-href")).toContain("sumber=threads");
+  });
+
+  it("hides Google News source chip when Serper is not configured", () => {
+    render(
+      <ReportScreen
+        workspace={{
+          ...workspace,
+          sources: [{ source: "google_news", state: "unavailable", detail: "", lastSuccessAt: null, configured: false }],
+        }}
+        exportData={fixtureReportExportDataV1}
+        range="7"
+        source=""
+        crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+      />,
+    );
+    expect(screen.queryByRole("link", { name: "Google News" })).toBeNull();
+  });
+
   it("brand_media empty topics copy in section cards", () => {
     render(
       <ReportScreen

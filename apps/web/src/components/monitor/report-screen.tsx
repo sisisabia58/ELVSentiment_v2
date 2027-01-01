@@ -5,11 +5,13 @@ import type { ReportExportDataV1 } from "@/report/report-export-data";
 import { formatNumber } from "@/monitor/format";
 import { projectHref } from "@/monitor/links";
 import type { Workspace } from "@/monitor/load";
+import { pantauGoogleNewsSourceFilterVisible } from "@/monitor/load";
 import { pantauNarrativeUiEnabled } from "@/monitor/pantau-narrative/feature";
 import { crisisPreviewCardBody, CRISIS_SECTION_TITLE } from "@/report/crisis-presentation";
 import { negativeTriggerPreviewLines } from "@/report/negative-trigger-presentation";
 import { PantauNarrativePanel } from "./pantau-narrative-panel";
 import { EmptyState, PageHeader, Panel } from "./bits";
+import { RangeSourceLinks } from "./range-source-links";
 import { Frame } from "./shell";
 
 function sectionCards(data: ReportExportDataV1, showTopics: boolean, crisisTopicsEmptyCopy: string) {
@@ -104,6 +106,13 @@ export function ReportScreen(props: {
         <EmptyState title="Data belum tersedia." body="Kumpulkan sebutan terlebih dahulu." />
       ) : (
         <div className="mt-5 space-y-4">
+          <RangeSourceLinks
+            projectId={projectId}
+            range={props.range}
+            source={props.source}
+            basePath="/laporan"
+            showGoogleNewsSourceFilter={pantauGoogleNewsSourceFilterVisible(props.workspace.sources)}
+          />
           {showUnreviewed ? (
             <p className="rounded-lg border border-warning bg-warning-bg px-3 py-2 text-sm text-warning" role="status">
               Belum ditinjau — narasi akan ditandai di PDF hingga Anda menandai sudah ditinjau.
