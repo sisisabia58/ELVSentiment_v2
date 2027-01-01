@@ -44,6 +44,7 @@ describe("ReportScreen", () => {
         range="7"
         source="all"
         crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+        showGoogleNewsSourceFilter={false}
       />,
     );
     expect(screen.getByText(/Belum ditinjau/)).toBeTruthy();
@@ -57,6 +58,7 @@ describe("ReportScreen", () => {
         range="7"
         source="all"
         crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+        showGoogleNewsSourceFilter={false}
       />,
     );
     const button = screen.getByTestId("unduh-pdf");
@@ -73,6 +75,7 @@ describe("ReportScreen", () => {
         range="7"
         source="all"
         crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+        showGoogleNewsSourceFilter={false}
       />,
     );
     expect(screen.getByText(/antreannya panjang/)).toBeTruthy();
@@ -86,6 +89,7 @@ describe("ReportScreen", () => {
         range="7"
         source="all"
         crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+        showGoogleNewsSourceFilter={false}
       />,
     );
     expect(screen.getByText(/Tidak ada frasa pemicu pada sebutan negatif/)).toBeTruthy();
@@ -99,6 +103,7 @@ describe("ReportScreen", () => {
         range="7"
         source="all"
         crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+        showGoogleNewsSourceFilter={false}
       />,
     );
     expect(screen.getByText(/Status isu per topik/)).toBeTruthy();
@@ -113,6 +118,7 @@ describe("ReportScreen", () => {
         range="30"
         source="threads"
         crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+        showGoogleNewsSourceFilter={false}
       />,
     );
     expect(screen.getByRole("link", { name: "30 hari" }).getAttribute("aria-current")).toBe("true");
@@ -124,14 +130,12 @@ describe("ReportScreen", () => {
   it("hides Google News source chip when Serper is not configured", () => {
     render(
       <ReportScreen
-        workspace={{
-          ...workspace,
-          sources: [{ source: "google_news", state: "unavailable", detail: "", lastSuccessAt: null, configured: false }],
-        }}
+        workspace={workspace}
         exportData={fixtureReportExportDataV1}
         range="7"
         source=""
         crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+        showGoogleNewsSourceFilter={false}
       />,
     );
     expect(screen.queryByRole("link", { name: "Google News" })).toBeNull();
@@ -145,6 +149,7 @@ describe("ReportScreen", () => {
         range="7"
         source=""
         crisisTopicsEmptyCopy="Belum ada topik dalam rentang ini."
+        showGoogleNewsSourceFilter={false}
       />,
     );
     expect(screen.getByText(/belum disetujui untuk lens ini/)).toBeTruthy();

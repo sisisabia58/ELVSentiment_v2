@@ -6,6 +6,7 @@ import { withCustomer } from "@/db/migrate";
 import { lensDashboardCopy } from "@/monitor/policy";
 import { buildReportExportData } from "@/report/report-export-data";
 import { parseRangeKey } from "@/monitor/range";
+import { pantauGoogleNewsSourceFilterVisible } from "@/monitor/load";
 import { requireWorkspace } from "@/monitor/session-page";
 
 type Filters = { proyek?: string; rentang?: string; sumber?: string };
@@ -13,6 +14,7 @@ type Filters = { proyek?: string; rentang?: string; sumber?: string };
 async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
   const filters = await searchParams;
   const { customerId, now, workspace } = await requireWorkspace(filters.proyek);
+  const showGoogleNewsSourceFilter = pantauGoogleNewsSourceFilterVisible(workspace.sources);
   if (!workspace.project) {
     return (
       <ReportScreen
@@ -21,6 +23,7 @@ async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
         range="7"
         source=""
         crisisTopicsEmptyCopy={lensDashboardCopy(workspace.lens).topicsEmpty}
+        showGoogleNewsSourceFilter={showGoogleNewsSourceFilter}
         logout={<LogoutForm />}
       />
     );
@@ -38,6 +41,7 @@ async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
       range={range}
       source={filters.sumber ?? ""}
       crisisTopicsEmptyCopy={lensDashboardCopy(workspace.lens).topicsEmpty}
+      showGoogleNewsSourceFilter={showGoogleNewsSourceFilter}
       logout={<LogoutForm />}
     />
   );

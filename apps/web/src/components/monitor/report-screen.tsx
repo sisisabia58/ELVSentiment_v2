@@ -5,7 +5,6 @@ import type { ReportExportDataV1 } from "@/report/report-export-data";
 import { formatNumber } from "@/monitor/format";
 import { projectHref } from "@/monitor/links";
 import type { Workspace } from "@/monitor/load";
-import { pantauGoogleNewsSourceFilterVisible } from "@/monitor/load";
 import { pantauNarrativeUiEnabled } from "@/monitor/pantau-narrative/feature";
 import { crisisPreviewCardBody, CRISIS_SECTION_TITLE } from "@/report/crisis-presentation";
 import { negativeTriggerPreviewLines } from "@/report/negative-trigger-presentation";
@@ -59,6 +58,7 @@ export function ReportScreen(props: {
   range: string;
   source: string;
   crisisTopicsEmptyCopy: string;
+  showGoogleNewsSourceFilter: boolean;
   logout?: React.ReactNode;
 }) {
   const projectId = props.workspace.project?.id ?? null;
@@ -111,7 +111,7 @@ export function ReportScreen(props: {
             range={props.range}
             source={props.source}
             basePath="/laporan"
-            showGoogleNewsSourceFilter={pantauGoogleNewsSourceFilterVisible(props.workspace.sources)}
+            showGoogleNewsSourceFilter={props.showGoogleNewsSourceFilter}
           />
           {showUnreviewed ? (
             <p className="rounded-lg border border-warning bg-warning-bg px-3 py-2 text-sm text-warning" role="status">
