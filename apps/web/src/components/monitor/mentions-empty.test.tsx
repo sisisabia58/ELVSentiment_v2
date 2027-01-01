@@ -969,3 +969,153 @@ it("shows honest empty copy when status_isu=waspada matches no rows", () => {
   );
   expect(screen.getByText("Tidak ada sebutan pada topik yang saat ini Waspada pada filter ini.")).toBeTruthy();
 });
+
+function workspaceWithCompetitor(configured = true): Workspace {
+  return {
+    ...workspace(configured),
+    keywords: ["kedai", "rival"],
+    keywordRoles: { kedai: "brand", rival: "competitor" },
+  };
+}
+
+function brandMention(id: string) {
+  return {
+    ...mentionWithTopic(id, "neutral", "reputasi"),
+    keywordRolesMatched: ["brand"] as const,
+    matchedVariants: ["kedai"],
+  };
+}
+
+function competitorOnlyMention(id: string) {
+  return {
+    ...mentionWithTopic(id, "negative", "reputasi"),
+    keywordRolesMatched: ["competitor"] as const,
+    matchedVariants: ["rival"],
+    needsAttention: true,
+  };
+}
+
+it("hides Entitas chips when the project has no competitor keyword", () => {
+  const mentions = [brandMention("brand-only")];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+    />,
+  );
+  expect(screen.queryByRole("group", { name: "Entitas" })).toBeNull();
+});
+
+it("renders Entitas filter chips with Merek and Pesaing links when a competitor exists", () => {
+  const mentions = [brandMention("a"), competitorOnlyMention("b")];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspaceWithCompetitor(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+    />,
+  );
+  const group = screen.getByRole("group", { name: "Entitas" });
+  expect(group).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Merek" }).getAttribute("href")).toContain("entitas=merek");
+  expect(screen.getByRole("link", { name: "Pesaing" }).getAttribute("href")).toContain("entitas=pesaing");
+  const semuaInEntitas = [...group.querySelectorAll("a")].find((node) => node.textContent === "Semua");
+  expect(semuaInEntitas?.getAttribute("href")).not.toContain("entitas=");
+});
+
+it("filters entitas=merek to brand-attributed included rows and marks Merek active", () => {
+  const mentions = [brandMention("brand"), competitorOnlyMention("rival")];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspaceWithCompetitor(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      entitas="merek"
+    />,
+  );
+  expect(screen.getByRole("link", { name: "Merek" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
+  expect(screen.getByText(/1–1 dari 1 sebutan/)).toBeTruthy();
+});
+
+it("marks Pesaing active when entitas and kata_kunci arrive from Banding-style deep links", () => {
+  const mentions = [brandMention("brand")];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspaceWithCompetitor(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="30"
+      source=""
+      query=""
+      topik="Reputasi"
+      entitas="pesaing"
+      kataKunci="rival"
+    />,
+  );
+  expect(screen.getByRole("link", { name: "Pesaing" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByRole("link", { name: "Reputasi" }).getAttribute("aria-current")).toBe("true");
+});
+
+it("composes entitas with status_isu without dropping rentang or unrelated params", () => {
+  const { mentions, allViews, nowIso } = waspadaFixtureMentions();
+  const withCompetitor = {
+    ...workspaceWithCompetitor(true),
+    mentions: mentions.map((mention) => ({
+      ...mention,
+      keywordRolesMatched: ["brand"] as const,
+      matchedVariants: ["kedai"],
+    })),
+    topicLabels,
+  };
+  render(
+    <MentionsScreen
+      workspace={withCompetitor}
+      now={nowIso}
+      mode="sebutan"
+      page={1}
+      range="30"
+      source=""
+      query=""
+      entitas="merek"
+      statusIsu="waspada"
+      crisisViews={allViews}
+    />,
+  );
+  const waspadaHref = screen.getByRole("link", { name: "Waspada" }).getAttribute("href") ?? "";
+  expect(waspadaHref).toContain("status_isu=waspada");
+  expect(waspadaHref).toContain("entitas=merek");
+  expect(waspadaHref).toContain("rentang=30");
+});
+
+it("shows honest empty copy when entitas=pesaing matches no rows", () => {
+  const mentions = [brandMention("brand-only")];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspaceWithCompetitor(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      entitas="pesaing"
+    />,
+  );
+  expect(screen.getByText("Tidak ada sebutan pesaing yang cocok dengan filter ini.")).toBeTruthy();
+  expect(screen.queryByText(/Belum ada sebutan yang ditemukan pada rentang ini/)).toBeNull();
+});

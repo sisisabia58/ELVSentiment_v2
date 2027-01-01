@@ -10,7 +10,12 @@ import { selectedSourcesReady, unavailableSourceFilterEmptyCopy, type Workspace 
 import type { PresentedMention, Sentiment } from "@/monitor/present";
 import { ISSUE_CATEGORY_LABEL, SENTIMENT_LABEL, TRIAGE_STATUS_LABEL, UNCERTAIN_LABEL } from "@/monitor/present";
 import { inWindow, parseRangeKey, rangeWindow, windowTimestamp } from "@/monitor/range";
-import { competitorKeywords, mentionMatchesEntityFilter, parseEntitasFilter } from "@/monitor/entity-attribution";
+import {
+  competitorKeywords,
+  hasCompetitorKeyword,
+  mentionMatchesEntityFilter,
+  parseEntitasFilter,
+} from "@/monitor/entity-attribution";
 import { crisisEvidenceIdSet } from "@/monitor/crisis-evidence-filter";
 import type { TopicCrisisView } from "@/monitor/crisis-load";
 import {
@@ -169,6 +174,16 @@ export function MentionsScreen(props: {
                   title: `Tidak ada sebutan pada topik yang saat ini ${STATUS_ISU_FILTER_LABEL[statusIsu]} pada filter ini.`,
                   body: "Ubah rentang, sumber, atau hapus filter status isu untuk melihat sebutan lain.",
                 }
+              : entitas === "pesaing"
+                ? {
+                    title: "Tidak ada sebutan pesaing yang cocok dengan filter ini.",
+                    body: "Tidak ada sebutan yang cocok dengan kata kunci pesaing pada rentang ini. Ubah filter atau hapus entitas Pesaing.",
+                  }
+                : entitas === "merek"
+                  ? {
+                      title: "Tidak ada sebutan merek yang cocok dengan filter ini.",
+                      body: "Ubah rentang, sumber, atau hapus filter entitas untuk melihat sebutan lain.",
+                    }
               : props.adaFrasaPemicu || props.frasa
               ? {
                   title: "Tidak ada sebutan negatif dengan frasa pemicu tersimpan pada filter ini.",
@@ -210,6 +225,9 @@ export function MentionsScreen(props: {
               adaFrasaPemicu={props.adaFrasaPemicu ?? false}
               frasa={props.frasa ?? null}
               statusIsu={statusIsu}
+              entitas={entitas}
+              kataKunci={props.kataKunci ?? ""}
+              hasCompetitor={hasCompetitorKeyword(props.workspace.keywordRoles)}
             />
             {props.buktiKrisis ? (
               <p className="text-xs text-muted-foreground">
@@ -407,6 +425,9 @@ function FilterBar(props: {
   adaFrasaPemicu: boolean;
   frasa: string | null;
   statusIsu: StatusIsuListFilter | null;
+  entitas: "" | "merek" | "pesaing";
+  kataKunci: string;
+  hasCompetitor: boolean;
 }) {
   const path = pathFor(props.mode);
   const sentiments: Sentiment[] = ["positive", "neutral", "negative"];
@@ -428,6 +449,8 @@ function FilterBar(props: {
       ada_frasa_pemicu: props.adaFrasaPemicu ? "1" : undefined,
       frasa: props.frasa || undefined,
       status_isu: props.statusIsu || undefined,
+      entitas: props.entitas || undefined,
+      kata_kunci: props.kataKunci || undefined,
       ...extra,
     });
   return (
@@ -444,6 +467,8 @@ function FilterBar(props: {
           {props.adaFrasaPemicu ? <input type="hidden" name="ada_frasa_pemicu" value="1" /> : null}
           {props.frasa ? <input type="hidden" name="frasa" value={props.frasa} /> : null}
           {props.statusIsu ? <input type="hidden" name="status_isu" value={props.statusIsu} /> : null}
+          {props.entitas ? <input type="hidden" name="entitas" value={props.entitas} /> : null}
+          {props.kataKunci ? <input type="hidden" name="kata_kunci" value={props.kataKunci} /> : null}
           <input name="q" defaultValue={props.query} placeholder="Cari sebutan" aria-label="Cari sebutan" className="h-11 w-0 min-w-0 flex-1 rounded-lg border border-input-border bg-surface px-3 text-sm" />
           <button type="submit" className="h-11 shrink-0 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Cari</button>
         </form>
@@ -522,6 +547,25 @@ function FilterBar(props: {
             href={href({ status_isu: "crisis", halaman: undefined })}
             current={props.statusIsu === "crisis"}
             label="Krisis"
+          />
+        </div>
+      ) : null}
+      {props.mode === "sebutan" && props.hasCompetitor ? (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Entitas">
+          <FilterChip
+            href={href({ entitas: undefined, kata_kunci: undefined, halaman: undefined })}
+            current={!props.entitas}
+            label="Semua"
+          />
+          <FilterChip
+            href={href({ entitas: "merek", kata_kunci: undefined, halaman: undefined })}
+            current={props.entitas === "merek"}
+            label="Merek"
+          />
+          <FilterChip
+            href={href({ entitas: "pesaing", kata_kunci: undefined, halaman: undefined })}
+            current={props.entitas === "pesaing"}
+            label="Pesaing"
           />
         </div>
       ) : null}
