@@ -513,6 +513,57 @@ describe("lens-specific Ringkasan", () => {
   });
 });
 
+describe("Ringkasan Pantau window handoffs", () => {
+  it("preserves rentang and sumber on queue, topic, and pengumpulan links when filtered", () => {
+    const model = { ...touchModel(), range: "30" };
+    render(
+      <DashboardScreen
+        {...base}
+        brandName="QA"
+        projectId="p1"
+        source="instagram"
+        outcome="succeeded"
+        model={model}
+        pantauWindow={{ rentang: "30", sumber: "instagram" }}
+        collection={null}
+      />,
+    );
+    const dalam = screen.getByRole("link", { name: "Dalam filter ini" }).getAttribute("href") ?? "";
+    expect(dalam).toContain("rentang=30");
+    expect(dalam).toContain("sumber=instagram");
+    const tinjau = screen.getByRole("link", { name: "Tinjau" }).getAttribute("href") ?? "";
+    expect(tinjau).toContain("sumber=instagram");
+    const lihatSemua = screen.getByRole("link", { name: "Lihat semua" }).getAttribute("href") ?? "";
+    expect(lihatSemua).toContain("sumber=instagram");
+    const topic = screen.getByRole("link", { name: /^harga/ }).getAttribute("href") ?? "";
+    expect(topic).toContain("topik=harga");
+    expect(topic).toContain("sumber=instagram");
+    const pengumpulan = screen.getByRole("link", { name: "Lihat pengumpulan" }).getAttribute("href") ?? "";
+    expect(pengumpulan).toContain("rentang=30");
+    expect(pengumpulan).toContain("sumber=instagram");
+    expect(pengumpulan).not.toContain("topik=");
+    expect(pengumpulan).not.toContain("kata_kunci=");
+  });
+
+  it("keeps pengumpulan link without window params when Ringkasan has no explicit window", () => {
+    render(
+      <DashboardScreen
+        {...base}
+        brandName="QA"
+        projectId="p1"
+        outcome="succeeded"
+        model={touchModel()}
+        collection={null}
+      />,
+    );
+    const href = screen.getByRole("link", { name: "Lihat pengumpulan" }).getAttribute("href") ?? "";
+    expect(href).toBe("/pengumpulan?proyek=p1");
+    const dalam = screen.getByRole("link", { name: "Dalam filter ini" }).getAttribute("href") ?? "";
+    expect(dalam).toContain("rentang=7");
+    expect(dalam).not.toContain("sumber=");
+  });
+});
+
 describe("text match summary", () => {
   it("shows the proposed text-match counts without claiming semantic verification", () => {
     render(

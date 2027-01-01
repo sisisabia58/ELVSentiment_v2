@@ -17,6 +17,7 @@ export function CrisisStatusPanel(props: {
   topicsEmptyCopy: string;
   rows: TopicCrisisView[];
   range: string;
+  source?: string;
 }) {
   if (props.topicsEmpty) {
     return (
@@ -58,6 +59,7 @@ export function CrisisStatusPanel(props: {
                     ...(row.waspadaRule.type === "negative_count" ? { sentimen: "negative" } : {}),
                     ...(row.level === "waspada" || row.level === "crisis" ? { status_isu: row.level } : {}),
                     rentang: props.range,
+                    sumber: props.source,
                   })}
                 >
                   Lihat bukti di Sebutan

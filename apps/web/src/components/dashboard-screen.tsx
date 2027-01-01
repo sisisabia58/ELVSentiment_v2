@@ -7,7 +7,7 @@ import { lensDashboardCopy } from "@/monitor/policy";
 import { collectionSentence, type CollectionOutcome } from "@/projects/dashboard-status";
 import type { DashboardModel } from "@/monitor/dashboard";
 import { formatNumber, formatWib } from "@/monitor/format";
-import { projectHref, type PantauWindow } from "@/monitor/links";
+import { pantauHandoffParams, projectHref, type PantauWindow } from "@/monitor/links";
 import { SOURCE_NAME, type SourceId } from "@/monitor/onboarding-draft";
 import type { PresentedMention } from "@/monitor/present";
 import { SENTIMENT_LABEL } from "@/monitor/present";
@@ -78,6 +78,7 @@ export function DashboardScreen(props: {
         props.collection.staleSeconds * 1000);
   const projectId = props.projectId ?? null;
   const range = props.model?.range ?? "7";
+  const sourceParam = props.source || undefined;
   const scoreValue = props.model?.score.kind === "score" ? props.model.score.value : null;
   const mixedInRange = props.model?.mixedInRange ?? 0;
   const included = props.model?.score.kind === "score" ? props.model.score.included : mixedInRange > 0 ? 0 : null;
@@ -261,7 +262,10 @@ export function DashboardScreen(props: {
                   {formatNumber(props.model?.attentionInRange ?? props.attention ?? 0)}
                 </p>
                 <ChangeLine change={props.model?.comparison.attention ?? null} higherIsBetter={false} periodLabel={`${range} hari sebelumnya`} />
-                <Link className="mt-3 inline-flex min-h-[44px] min-w-[44px] max-w-full items-center text-sm font-medium text-primary" href={projectHref("/perlu-perhatian", projectId, { rentang: range })}>
+                <Link
+                  className="mt-3 inline-flex min-h-[44px] min-w-[44px] max-w-full items-center text-sm font-medium text-primary"
+                  href={projectHref("/perlu-perhatian", projectId, { rentang: range, sumber: sourceParam })}
+                >
                   Dalam filter ini
                 </Link>
               </Panel>
@@ -271,7 +275,10 @@ export function DashboardScreen(props: {
                   {formatNumber(props.model?.uncertainInRange ?? props.uncertain ?? 0)}
                 </p>
                 <ChangeLine change={props.model?.comparison.uncertain ?? null} higherIsBetter={false} periodLabel={`${range} hari sebelumnya`} />
-                <Link className="mt-3 inline-flex min-h-[44px] min-w-[44px] max-w-full items-center text-sm font-medium text-primary" href={projectHref("/belum-yakin", projectId, { rentang: range })}>
+                <Link
+                  className="mt-3 inline-flex min-h-[44px] min-w-[44px] max-w-full items-center text-sm font-medium text-primary"
+                  href={projectHref("/belum-yakin", projectId, { rentang: range, sumber: sourceParam })}
+                >
                   Tinjau
                 </Link>
               </Panel>
@@ -322,6 +329,7 @@ export function DashboardScreen(props: {
               topicsEmptyCopy={copy.topicsEmpty}
               rows={props.crisisRows ?? []}
               range={range}
+              source={sourceParam}
             />
             {props.model ? (
               <div className="grid min-w-0 gap-4 lg:grid-cols-2 xl:grid-cols-3 lg:gap-5">
@@ -335,7 +343,10 @@ export function DashboardScreen(props: {
                     <ul className="space-y-2">
                       {props.model.topics.map((topic) => (
                         <li key={topic.label}>
-                          <Link className="flex min-h-[44px] w-full min-w-0 max-w-full items-center justify-between gap-3 text-sm" href={projectHref("/sebutan", projectId, { topik: topic.label, rentang: range })}>
+                          <Link
+                            className="flex min-h-[44px] w-full min-w-0 max-w-full items-center justify-between gap-3 text-sm"
+                            href={projectHref("/sebutan", projectId, { topik: topic.label, rentang: range, sumber: sourceParam })}
+                          >
                             <span className="min-w-0 break-words">{topic.label}</span>
                             <span className="tabular-nums">{formatNumber(topic.count)}</span>
                           </Link>
@@ -360,7 +371,7 @@ export function DashboardScreen(props: {
                     <p>Belum ada pangsa sebutan dalam filter ini.</p>
                   )}
                 </Panel>
-                <AttentionPreview items={props.model.attentionItems} projectId={projectId} range={range} />
+                <AttentionPreview items={props.model.attentionItems} projectId={projectId} range={range} source={sourceParam} />
               </div>
             ) : (
               <Panel title={copy.topicsTitle}>
@@ -379,7 +390,10 @@ export function DashboardScreen(props: {
               ) : (
                 <p>{sourceStateText(props.sourceState ?? "")}</p>
               )}
-              <Link className="mt-3 inline-flex min-h-[44px] min-w-[44px] max-w-full items-center text-sm font-medium text-primary" href={projectHref("/pengumpulan", projectId)}>
+              <Link
+                className="mt-3 inline-flex min-h-[44px] min-w-[44px] max-w-full items-center text-sm font-medium text-primary"
+                href={projectHref("/pengumpulan", projectId, pantauHandoffParams(props.pantauWindow))}
+              >
                 Lihat pengumpulan
               </Link>
             </Panel>
@@ -393,7 +407,7 @@ export function DashboardScreen(props: {
   );
 }
 
-function AttentionPreview(props: { items: PresentedMention[]; projectId: string | null; range: string }) {
+function AttentionPreview(props: { items: PresentedMention[]; projectId: string | null; range: string; source?: string }) {
   return (
     <Panel title="Perlu perhatian" subtitle="Dalam filter ini">
       {props.items.length === 0 ? (
@@ -414,7 +428,10 @@ function AttentionPreview(props: { items: PresentedMention[]; projectId: string 
           ))}
         </ul>
       )}
-      <Link className="mt-3 inline-flex min-h-[44px] min-w-[44px] max-w-full items-center text-sm font-medium text-primary" href={projectHref("/perlu-perhatian", props.projectId, { rentang: props.range })}>
+      <Link
+        className="mt-3 inline-flex min-h-[44px] min-w-[44px] max-w-full items-center text-sm font-medium text-primary"
+        href={projectHref("/perlu-perhatian", props.projectId, { rentang: props.range, sumber: props.source })}
+      >
         Lihat semua
       </Link>
       <p className="sr-only">{SENTIMENT_LABEL.negative}</p>
