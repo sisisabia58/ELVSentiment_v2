@@ -3,6 +3,8 @@ import { lensLabel } from "@/domain/lens";
 import { comparisonEntityLabel } from "@/monitor/competitor-comparison";
 import { formatWib } from "@/monitor/format";
 import type { ReportExportDataV1 } from "../report-export-data";
+import { lensDashboardCopy } from "@/monitor/policy";
+import { CRISIS_SECTION_TITLE, crisisReportLines } from "../crisis-presentation";
 import { comparisonBarsSvg, sentimentStackSvg, trendLineSvg } from "../chart-svg";
 import { pdfStyles } from "./styles";
 
@@ -62,6 +64,33 @@ export function TopIssuesSection({ data, showTopics }: { data: ReportExportDataV
           <Text key={topic.label} style={pdfStyles.body}>
             {topic.label}: {topic.count}
           </Text>
+        ))
+      )}
+    </View>
+  );
+}
+
+export function CrisisSection({
+  data,
+  showTopics,
+}: {
+  data: ReportExportDataV1;
+  showTopics: boolean;
+}) {
+  return (
+    <View>
+      <Text style={pdfStyles.sectionTitle}>{CRISIS_SECTION_TITLE}</Text>
+      {!showTopics || data.crisis.length === 0 ? (
+        <Text style={pdfStyles.body}>{lensDashboardCopy(data.lens).topicsEmpty}</Text>
+      ) : (
+        crisisReportLines(data.crisis).map((line) => (
+          <View key={line.topicLabel} style={{ marginBottom: 8 }}>
+            <Text style={pdfStyles.body}>
+              {line.topicLabel}: {line.levelLabel}
+            </Text>
+            <Text style={pdfStyles.body}>{line.summary}</Text>
+            {line.evidenceLine ? <Text style={pdfStyles.body}>{line.evidenceLine}</Text> : null}
+          </View>
         ))
       )}
     </View>
@@ -134,7 +163,14 @@ export function ComparisonSection({ data }: { data: ReportExportDataV1 }) {
 }
 
 export function PdfToc({ data, includeComparison }: { data: ReportExportDataV1; includeComparison: boolean }) {
-  const items = ["Sampul", "Tren sebutan", "Topik utama", "Pangsa sumber terkumpul", "Sentimen"];
+  const items = [
+    "Sampul",
+    "Tren sebutan",
+    "Topik utama",
+    CRISIS_SECTION_TITLE,
+    "Pangsa sumber terkumpul",
+    "Sentimen",
+  ];
   if (includeComparison) items.push("Perbandingan pesaing");
   else items.push("(Perbandingan pesaing — tidak ada kata kunci pesaing)");
   return (

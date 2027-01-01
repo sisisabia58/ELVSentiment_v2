@@ -46,7 +46,18 @@ export const fixtureReportExportDataV1: ReportExportDataV1 = {
     ],
     sharedTopics: [],
   },
-  crisis: [],
+  crisis: [
+    {
+      topicId: "harga",
+      topicLabel: "Harga",
+      level: "normal",
+      waspadaRule: { type: "negative_count", threshold: 3, window_days: 7 },
+      crisisRule: { type: "negative_count", threshold: 5, window_days: 7 },
+      manualStatus: null,
+      evidenceIds: [],
+      ruleSummary: "≥3 sebutan negatif dalam 7 hari",
+    },
+  ],
   narrative: {
     status: "done",
     displayBody: "Narasi uji.",

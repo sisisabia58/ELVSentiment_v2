@@ -3,6 +3,7 @@ import { LogoutForm } from "@/components/logout-form";
 import { ReportScreen } from "@/components/monitor/report-screen";
 import { withClient } from "@/db/pg";
 import { withCustomer } from "@/db/migrate";
+import { lensDashboardCopy } from "@/monitor/policy";
 import { buildReportExportData } from "@/report/report-export-data";
 import { parseRangeKey } from "@/monitor/range";
 import { requireWorkspace } from "@/monitor/session-page";
@@ -13,7 +14,16 @@ async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
   const filters = await searchParams;
   const { customerId, now, workspace } = await requireWorkspace(filters.proyek);
   if (!workspace.project) {
-    return <ReportScreen workspace={workspace} exportData={null} range="7" source="" logout={<LogoutForm />} />;
+    return (
+      <ReportScreen
+        workspace={workspace}
+        exportData={null}
+        range="7"
+        source=""
+        crisisTopicsEmptyCopy={lensDashboardCopy(workspace.lens).topicsEmpty}
+        logout={<LogoutForm />}
+      />
+    );
   }
   const exportData = await withClient((db) =>
     withCustomer(db, customerId, () =>
@@ -27,6 +37,7 @@ async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
       exportData={exportData}
       range={range}
       source={filters.sumber ?? ""}
+      crisisTopicsEmptyCopy={lensDashboardCopy(workspace.lens).topicsEmpty}
       logout={<LogoutForm />}
     />
   );

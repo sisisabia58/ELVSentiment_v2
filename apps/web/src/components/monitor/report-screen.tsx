@@ -6,11 +6,12 @@ import { formatNumber } from "@/monitor/format";
 import { projectHref } from "@/monitor/links";
 import type { Workspace } from "@/monitor/load";
 import { pantauNarrativeUiEnabled } from "@/monitor/pantau-narrative/feature";
+import { crisisPreviewCardBody, CRISIS_SECTION_TITLE } from "@/report/crisis-presentation";
 import { PantauNarrativePanel } from "./pantau-narrative-panel";
 import { EmptyState, PageHeader, Panel } from "./bits";
 import { Frame } from "./shell";
 
-function sectionCards(data: ReportExportDataV1, showTopics: boolean) {
+function sectionCards(data: ReportExportDataV1, showTopics: boolean, crisisTopicsEmptyCopy: string) {
   const cards = [
     { title: "Sampul", body: data.snapshot.brandName },
     { title: "Tren sebutan", body: `${data.snapshot.trend.length} titik data` },
@@ -19,6 +20,10 @@ function sectionCards(data: ReportExportDataV1, showTopics: boolean) {
       body: showTopics
         ? data.snapshot.topics.slice(0, 3).map((topic) => `${topic.label} (${topic.count})`).join(" · ") || "—"
         : "Daftar topik belum disetujui untuk lens ini.",
+    },
+    {
+      title: CRISIS_SECTION_TITLE,
+      body: crisisPreviewCardBody(data.crisis, showTopics, crisisTopicsEmptyCopy),
     },
     {
       title: "Pangsa sumber terkumpul",
@@ -47,12 +52,15 @@ export function ReportScreen(props: {
   exportData: ReportExportDataV1 | null;
   range: string;
   source: string;
+  crisisTopicsEmptyCopy: string;
   logout?: React.ReactNode;
 }) {
   const projectId = props.workspace.project?.id ?? null;
   const [downloading, setDownloading] = useState(false);
   const showTopics = props.workspace.topicLabels.length > 0;
-  const cards = props.exportData ? sectionCards(props.exportData, showTopics) : [];
+  const cards = props.exportData
+    ? sectionCards(props.exportData, showTopics, props.crisisTopicsEmptyCopy)
+    : [];
   const showUnreviewed =
     props.exportData?.narrative.displayBody &&
     props.exportData.narrative.displayBody.trim().length > 0 &&

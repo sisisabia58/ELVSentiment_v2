@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { crisisRuleSummary } from "@/domain/crisis-status";
 import { buildComparisonModel } from "@/monitor/competitor-comparison";
 import { buildTopicCrisisViews } from "@/monitor/crisis-load";
+import { evaluateTopicCrisis } from "@/monitor/crisis-eval";
+import type { PresentedMention } from "@/monitor/present";
 import { presentMention, type StoredMention } from "@/monitor/present";
 import { buildRingkasanApiV1 } from "@/monitor/ringkasan-api";
 import { topMediaOutletsFromMentions } from "./report-export-data";
@@ -69,6 +72,72 @@ describe("report export helpers", () => {
       windowEnd: now,
     });
     expect(crisis).toEqual([]);
+  });
+
+  function crisisNegative(id: string, day: string): PresentedMention {
+    return {
+      id,
+      source: "threads",
+      excerpt: "keluhan",
+      url: null,
+      authorLabel: "a",
+      handle: "@a",
+      initials: "A",
+      postedAt: `${day}T08:00:00.000Z`,
+      collectedAt: `${day}T09:00:00.000Z`,
+      occurredAt: `${day}T08:00:00.000Z`,
+      read: false,
+      bucket: "included",
+      sentiment: "negative",
+      relevance: "relevant",
+      topics: ["harga"],
+      relevanceConfidence: 0.9,
+      sentimentConfidence: 0.9,
+      corrected: false,
+      confirmed: false,
+      correctionAt: null,
+      originalSentiment: "negative",
+      originalRelevance: "relevant",
+      uncertainFields: [],
+      needsAttention: false,
+      attentionUnread: false,
+      attentionId: null,
+      sourcePostUnavailable: false,
+      scoringStatus: "succeeded",
+      textMatch: "literal",
+      keywordRolesMatched: ["brand"],
+      matchedVariants: ["kopi"],
+      storyOutletCount: 1,
+      negativeTriggerPhrases: [],
+    };
+  }
+
+  it("export crisis rows match buildTopicCrisisViews for fixture workspace", () => {
+    const crisisWindowEnd = new Date("2026-11-07T12:00:00.000Z");
+    const topicLabels = [{ id: "harga", label: "Harga" }];
+    const negatives = ["2026-11-01", "2026-11-03", "2026-11-05"].map((day, index) =>
+      crisisNegative(`neg-${index}`, day),
+    );
+    const storedMap = new Map();
+    const crisis = buildTopicCrisisViews({
+      mentions: negatives,
+      topicLabels,
+      stored: storedMap,
+      windowEnd: crisisWindowEnd,
+    });
+    expect(crisis).toHaveLength(1);
+    expect(crisis[0]?.level).toBe("waspada");
+    expect(crisis[0]?.ruleSummary).toBe(crisisRuleSummary(crisis[0]!.waspadaRule));
+    const evalOnly = evaluateTopicCrisis({
+      mentions: negatives,
+      topicId: "harga",
+      waspadaRule: crisis[0]!.waspadaRule,
+      crisisRule: crisis[0]!.crisisRule,
+      manualStatus: null,
+      windowEnd: crisisWindowEnd,
+    });
+    expect(crisis[0]?.evidenceIds).toEqual(evalOnly.evidenceIds);
+    expect(crisis[0]?.topicLabel).toBe("Harga");
   });
 
   it("narrative displayBody prefers edited body in presentation layer", () => {

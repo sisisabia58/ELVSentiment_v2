@@ -1,4 +1,5 @@
 import { StyleSheet } from "@react-pdf/renderer";
+import { PDF_TEXT_FONT } from "./register-fonts";
 
 /** ELV warm paper palette — no MediaPulse marketing hex. */
 export const elvColors = {
@@ -16,7 +17,7 @@ export const pdfStyles = StyleSheet.create({
   page: {
     padding: 40,
     fontSize: 10,
-    fontFamily: "Helvetica",
+    fontFamily: PDF_TEXT_FONT,
     backgroundColor: elvColors.surface,
     color: elvColors.foreground,
   },
