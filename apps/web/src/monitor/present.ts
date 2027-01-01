@@ -12,7 +12,7 @@ import {
 import type { ReviewDestination } from "./search/review-result";
 import { initialsFrom } from "./format";
 import type { SourceId } from "./policy";
-import { resolveNegativeTriggerPhrases, triageExcerptOf } from "./negative-trigger-phrases";
+import { normalizeStoredTriggerPhrases, resolveNegativeTriggerPhrases, triageExcerptOf } from "./negative-trigger-phrases";
 import { textMatchWithCorrection, type TextMatch } from "./relevance";
 
 export type LegacySentiment = "positive" | "neutral" | "negative";
@@ -132,6 +132,8 @@ export type PresentedMention = {
   storyOutletCount: number;
   storyClusterKey: string | null;
   negativeTriggerPhrases: string[];
+  /** Persisted worker phrases before triage excerpt fallback (Sebutan list filters). */
+  storedNegativeTriggerPhrases: string[];
   triage?: Triage;
 };
 
@@ -139,9 +141,10 @@ function withTriggerPhrases<T extends { sentiment: Sentiment | null }>(
   row: StoredMention,
   base: T,
   triageJudgment: TriageJudgment | null | undefined,
-): T & { negativeTriggerPhrases: string[] } {
+): T & { negativeTriggerPhrases: string[]; storedNegativeTriggerPhrases: string[] } {
   return {
     ...base,
+    storedNegativeTriggerPhrases: normalizeStoredTriggerPhrases(row.negativeTriggerPhrases),
     negativeTriggerPhrases: resolveNegativeTriggerPhrases({
       sentiment: base.sentiment,
       stored: row.negativeTriggerPhrases,
