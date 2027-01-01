@@ -13,7 +13,7 @@ import type { ReviewDestination } from "./search/review-result";
 import { initialsFrom } from "./format";
 import type { SourceId } from "./policy";
 import { resolveNegativeTriggerPhrases, triageExcerptOf } from "./negative-trigger-phrases";
-import { textMatchOf, type TextMatch } from "./relevance";
+import { textMatchWithCorrection, type TextMatch } from "./relevance";
 
 export type LegacySentiment = "positive" | "neutral" | "negative";
 export type Sentiment = LegacySentiment | "mixed";
@@ -216,7 +216,7 @@ export function presentMention(
     attentionId: row.attentionId,
     sourcePostUnavailable: row.sourcePostUnavailable,
     scoringStatus: row.scoringStatus,
-    textMatch: textMatchOf(row.associationStatuses),
+    textMatch: textMatchWithCorrection(row.associationStatuses, row.correction),
     keywordRolesMatched: row.keywordRolesMatched,
     matchedVariants: row.matchedVariants,
     storyOutletCount: row.storyOutletCount ?? 1,
@@ -249,9 +249,17 @@ export function presentMention(
       ? row.attentionId !== null
       : result?.destination === "attention");
     const relevance = correction ? correction.relevance : originalRelevance;
-    const textMatch = result?.relevanceTier === "insufficient_text" ? "unknown_text"
-      : result?.relevanceTier === "literal_match" ? "literal_match"
-        : result ? "no_literal_match" : row.associationStatuses.length ? base.textMatch : "unknown_text";
+    const textMatch = correction
+      ? textMatchWithCorrection(row.associationStatuses, correction)
+      : result?.relevanceTier === "insufficient_text"
+        ? "unknown_text"
+        : result?.relevanceTier === "literal_match"
+          ? "literal_match"
+          : result
+            ? "no_literal_match"
+            : row.associationStatuses.length
+              ? base.textMatch
+              : "unknown_text";
     return withTriggerPhrases(row, {
       ...base,
       manualRoute,

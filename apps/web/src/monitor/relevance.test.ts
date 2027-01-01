@@ -5,6 +5,7 @@ import {
   TEXT_MATCH_LABEL,
   textMatchCounts,
   textMatchOf,
+  textMatchWithCorrection,
 } from "./relevance";
 import type { PresentedMention } from "./present";
 
@@ -18,6 +19,13 @@ describe("text match", () => {
     expect(textMatchOf(["no_literal_match"])).toBe("no_literal_match");
     expect(textMatchOf(["no_literal_match", "literal_match"])).toBe("literal_match");
     expect(textMatchOf(["no_literal_match", "unknown_text"])).toBe("unknown_text");
+  });
+
+  it("lets owner tinjau override association-derived text match", () => {
+    expect(textMatchWithCorrection([], { relevance: "relevant" })).toBe("literal_match");
+    expect(textMatchWithCorrection(["unknown_text"], { relevance: "relevant" })).toBe("literal_match");
+    expect(textMatchWithCorrection(["literal_match"], { relevance: "irrelevant" })).toBe("no_literal_match");
+    expect(textMatchWithCorrection([], null)).toBe("legacy_unassessed");
   });
 
   it("names a legacy text check without sounding like a missing sentiment", () => {
