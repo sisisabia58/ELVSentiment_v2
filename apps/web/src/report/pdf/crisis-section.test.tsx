@@ -9,7 +9,7 @@ describe("CrisisSection PDF content", () => {
     const lines = crisisReportLines(fixtureReportExportDataV1.crisis);
     expect(lines[0]?.topicLabel).toBe("Harga");
     expect(lines[0]?.levelLabel).toBe("Normal");
-    expect(lines[0]?.summary).toContain("sebutan negatif");
+    expect(lines[0]?.summary).toBe("≥3 sebutan negatif dalam 7 hari");
   });
 
   it("shows lens empty copy when topics are not shown", () => {

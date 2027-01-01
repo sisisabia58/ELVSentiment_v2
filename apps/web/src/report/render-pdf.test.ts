@@ -4,6 +4,7 @@ import { fixtureReportExportDataV1 } from "./fixtures/export-data";
 
 vi.mock("@react-pdf/renderer", () => ({
   renderToBuffer: vi.fn(async () => Buffer.alloc(2048, 1)),
+  Font: { register: vi.fn() },
   Document: "Document",
   Page: "Page",
   Text: "Text",

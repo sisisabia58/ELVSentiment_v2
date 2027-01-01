@@ -1,6 +1,7 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import type { ReportExportDataV1 } from "./report-export-data";
 import { buildPdfMetrics, PantauReportDocument, type PdfMetrics } from "./pdf/document";
+import { registerPdfFonts } from "./pdf/register-fonts";
 
 export { buildPdfMetrics, type PdfMetrics };
 
@@ -8,6 +9,7 @@ export async function renderReportPdf(
   data: ReportExportDataV1,
   options: { showTopicCounts: boolean },
 ): Promise<Buffer> {
+  registerPdfFonts();
   return renderToBuffer(
     <PantauReportDocument data={data} showTopicCounts={options.showTopicCounts} />,
   );
