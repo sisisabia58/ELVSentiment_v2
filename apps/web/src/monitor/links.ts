@@ -39,11 +39,17 @@ export function pantauWindowFromQuery(query: {
   };
 }
 
-function pantauNavParams(window?: PantauWindow): Record<string, string | undefined> | undefined {
-  if (!window) return undefined;
+/** Explicit Pantau window query params for handoff links (sidebar and Ringkasan body). */
+export function pantauHandoffParams(window?: PantauWindow): Record<string, string | undefined> {
+  if (!window) return {};
   const params: Record<string, string | undefined> = {};
   if (window.rentang) params.rentang = window.rentang;
   if (window.sumber) params.sumber = window.sumber;
+  return params;
+}
+
+function pantauNavParams(window?: PantauWindow): Record<string, string | undefined> | undefined {
+  const params = pantauHandoffParams(window);
   return Object.keys(params).length > 0 ? params : undefined;
 }
 

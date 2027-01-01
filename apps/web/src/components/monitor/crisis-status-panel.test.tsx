@@ -94,4 +94,34 @@ describe("CrisisStatusPanel", () => {
     expect(href).toContain("status_isu=crisis");
     expect(href).toContain("rentang=30");
   });
+
+  it("includes sumber on evidence links when Ringkasan source filter is active", () => {
+    render(
+      <CrisisStatusPanel
+        projectId="p1"
+        topicsEmpty={false}
+        topicsEmptyCopy=""
+        range="30"
+        source="instagram"
+        rows={[
+          {
+            topicId: "harga",
+            topicLabel: "Harga",
+            level: "waspada",
+            waspadaRule: { type: "negative_count", threshold: 3, window_days: 7 },
+            crisisRule: { type: "negative_count", threshold: 5, window_days: 7 },
+            manualStatus: null,
+            ruleFired: "waspada",
+            evidenceIds: ["m1"],
+            ruleSummary: "≥3 sebutan negatif dalam 7 hari",
+          },
+        ]}
+      />,
+    );
+    const href = screen.getByRole("link", { name: /Lihat bukti/i }).getAttribute("href") ?? "";
+    expect(href).toContain("sumber=instagram");
+    expect(href).toContain("topik=Harga");
+    expect(href).toContain("bukti_krisis=1");
+    expect(href).toContain("status_isu=waspada");
+  });
 });
