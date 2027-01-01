@@ -507,6 +507,81 @@ describe("text match model", () => {
     expect(presentMention(stored({ associationStatuses: ["literal_match"] }), approved).textMatch).toBe("literal_match");
   });
 
+  it("reflects owner tinjau on textMatch and dashboard relevansi counts", () => {
+    const legacy = presentMention(stored({ id: "legacy", associationStatuses: [] }), approved);
+    expect(legacy.textMatch).toBe("legacy_unassessed");
+    const reviewed = presentMention(
+      stored({
+        id: "legacy",
+        associationStatuses: [],
+        correction: { action: "confirm", relevance: "relevant", sentiment: "positive", topics: ["harga"] },
+      }),
+      approved,
+    );
+    expect(reviewed.textMatch).toBe("literal_match");
+    const excluded = presentMention(
+      stored({
+        id: "gone",
+        associationStatuses: ["literal_match"],
+        correction: { action: "correct", relevance: "irrelevant", sentiment: null, topics: [] },
+      }),
+      approved,
+    );
+    expect(excluded.textMatch).toBe("no_literal_match");
+    expect(excluded.bucket).toBe("excluded");
+    const now = new Date("2026-11-01T03:00:00.000Z");
+    const before = buildDashboard({
+      mentions: [legacy],
+      range: "7",
+      source: "all",
+      now,
+      attentionUnread: 0,
+      uncertainOpen: 0,
+      partial: false,
+    });
+    const after = buildDashboard({
+      mentions: [reviewed],
+      range: "7",
+      source: "all",
+      now,
+      attentionUnread: 0,
+      uncertainOpen: 0,
+      partial: false,
+    });
+    expect(before.textMatch).toEqual({ candidates: 1, literal: 0, unknown: 1 });
+    expect(after.textMatch).toEqual({ candidates: 1, literal: 1, unknown: 0 });
+  });
+
+  it("reloads textMatch from owner_corrections after tinjau on a legacy mention", async () => {
+    const db = pgliteQueryable(new PGlite());
+    await applyMigration(db);
+    const owner = await registerOwner(db, { email: "text-tinjau@example.com", password: "sandi-panjang" });
+    const project = await createProject(db, owner.customerId, "Kopi Tinjau");
+    const mentionId = randomUUID();
+    await withCustomer(db, owner.customerId, async () => {
+      await db.query(
+        `insert into mentions (id, customer_id, project_id, source, external_id, excerpt, url, author, posted_at, collected_at, matched_variants, scoring_status)
+         values ($1, $2, $3, 'threads', 'legacy-tinjau', 'Kopi', null, 'ani', '2026-11-01T00:00:00.000Z', '2026-11-01T00:05:00.000Z', array['kopi'], 'succeeded')`,
+        [mentionId, owner.customerId, project.projectId],
+      );
+      await db.query(
+        `insert into jev_results (mention_id, customer_id, provider, model, raw_response, relevance_noul, sentiment, sentiment_confidence, topic_nouls, created_at)
+         values ($1, $2, 'typesafe', 'jev', '{}', 0.9, 'neutral', 0.9, '[]', now())`,
+        [mentionId, owner.customerId],
+      );
+    });
+    const now = new Date("2026-11-01T03:00:00.000Z");
+    const before = await loadWorkspace(db, owner.customerId, project.projectId, now, readLimits());
+    expect(before.mentions.find((m) => m.id === mentionId)?.textMatch).toBe("legacy_unassessed");
+    await saveMentionReview(db, owner.customerId, mentionId, {
+      relevance: "relevant",
+      sentiment: "positive",
+      topics: [],
+    });
+    const after = await loadWorkspace(db, owner.customerId, project.projectId, now, readLimits());
+    expect(after.mentions.find((m) => m.id === mentionId)?.textMatch).toBe("literal_match");
+  });
+
   it("counts candidates, literal matches, and undecided rows in the same range", () => {
     const now = new Date("2026-11-01T03:00:00.000Z");
     const rows = [

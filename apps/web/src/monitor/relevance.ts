@@ -16,6 +16,19 @@ export function textMatchOf(statuses: readonly string[]): TextMatch {
   return "no_literal_match";
 }
 
+export type TextMatchCorrection = { relevance: "relevant" | "irrelevant" } | null | undefined;
+
+/** Owner tinjau overrides association-derived text match; associations alone do not change after review. */
+export function textMatchWithCorrection(
+  associationStatuses: readonly string[],
+  correction: TextMatchCorrection,
+): TextMatch {
+  if (correction) {
+    return correction.relevance === "relevant" ? "literal_match" : "no_literal_match";
+  }
+  return textMatchOf(associationStatuses);
+}
+
 export function textMatchCounts(mentions: readonly { textMatch: TextMatch }[]): TextMatchCounts {
   let literal = 0;
   let unknown = 0;
