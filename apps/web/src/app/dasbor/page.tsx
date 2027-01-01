@@ -15,6 +15,7 @@ import { pantauNarrativeUiEnabled } from "@/monitor/pantau-narrative/feature";
 import { buildTopicCrisisViews } from "@/monitor/crisis-load";
 import { buildPantauAggregateSnapshot } from "@/monitor/pantau-snapshot";
 import { loadProjectTopicCrisis } from "@/projects/crisis-handlers";
+import { pantauWindowFromQuery } from "@/monitor/links";
 import { runNowAction } from "./actions";
 
 async function DashboardBody({
@@ -26,6 +27,7 @@ async function DashboardBody({
   const customerId = await sessionCustomerId();
   if (!customerId) redirect("/masuk");
   const filters = await searchParams;
+  const pantauWindow = pantauWindowFromQuery(filters);
   const from = filters.from ?? "";
   const to = filters.to ?? "";
   const source = filters.sumber ?? filters.source ?? "";
@@ -53,6 +55,7 @@ async function DashboardBody({
         cariEnabled={workspace.cariEnabled}
         cariAiEnabled={workspace.cariAiEnabled}
         isAdmin={workspace.isAdmin}
+        pantauWindow={pantauWindow}
       />
     );
   }
@@ -143,6 +146,7 @@ async function DashboardBody({
       crisisRows={crisisRows}
       comparisonEnabled={workspace.comparisonEnabled}
       topicLabelsEmpty={workspace.topicLabels.length === 0}
+      pantauWindow={pantauWindow}
     />
   );
 }

@@ -72,6 +72,53 @@ describe("cari sekarang navigation", () => {
 });
 
 describe("workspace shell", () => {
+  it("preserves rentang and sumber on Pantau nav without Sebutan drill params", () => {
+    render(
+      <WorkspaceShell
+        {...baseProps}
+        active="/dasbor"
+        pantauWindow={{ rentang: "30", sumber: "instagram" }}
+        comparisonEnabled
+      >
+        <p>Konten</p>
+      </WorkspaceShell>,
+    );
+    const laporan = screen.getByRole("link", { name: "Laporan" }).getAttribute("href") ?? "";
+    expect(laporan).toContain("rentang=30");
+    expect(laporan).toContain("sumber=instagram");
+    expect(laporan).not.toContain("topik=");
+    expect(laporan).not.toContain("status_isu=");
+    const sebutan = screen.getByRole("link", { name: "Sebutan" }).getAttribute("href") ?? "";
+    expect(sebutan).toContain("rentang=30");
+    expect(sebutan).toContain("sumber=instagram");
+    const banding = screen.getByRole("link", { name: "Banding" }).getAttribute("href") ?? "";
+    expect(banding).toContain("rentang=30");
+    expect(banding).toContain("sumber=instagram");
+    expect(screen.getByRole("link", { name: "Pengumpulan" }).getAttribute("href")).toBe("/pengumpulan?proyek=p1");
+  });
+
+  it("passes only rentang to Laporan when sumber is absent", () => {
+    render(
+      <WorkspaceShell {...baseProps} active="/sebutan" pantauWindow={{ rentang: "30" }}>
+        <p>Konten</p>
+      </WorkspaceShell>,
+    );
+    const laporan = screen.getByRole("link", { name: "Laporan" }).getAttribute("href") ?? "";
+    expect(laporan).toContain("rentang=30");
+    expect(laporan).not.toContain("sumber=");
+    expect(laporan).not.toContain("topik=");
+  });
+
+  it("omits window params from Pantau nav when URL has no rentang or sumber", () => {
+    render(
+      <WorkspaceShell {...baseProps} active="/dasbor">
+        <p>Konten</p>
+      </WorkspaceShell>,
+    );
+    const laporan = screen.getByRole("link", { name: "Laporan" }).getAttribute("href") ?? "";
+    expect(laporan).toBe("/laporan?proyek=p1");
+  });
+
   it("includes Laporan nav and hides horizontal overflow on main", () => {
     const { container } = render(
       <WorkspaceShell {...baseProps} searchEnabled>

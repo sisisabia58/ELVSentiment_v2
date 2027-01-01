@@ -5,7 +5,7 @@ import { storyOutletLabel } from "@/monitor/story-cluster";
 import { dedupeStoryMentions } from "@/monitor/story-dedupe";
 import { mentionMatchesPantauSourceFilter } from "@/monitor/source-filter";
 import { SOURCE_NAME, type SourceId } from "@/monitor/sources";
-import { projectHref } from "@/monitor/links";
+import { projectHref, type PantauWindow } from "@/monitor/links";
 import {
   pantauGoogleNewsSourceFilterVisible,
   selectedSourcesReady,
@@ -65,6 +65,7 @@ export function MentionsScreen(props: {
   frasa?: string | null;
   statusIsu?: StatusIsuListFilter | null;
   crisisViews?: readonly TopicCrisisView[];
+  pantauWindow?: PantauWindow;
 }) {
   const projectId = props.workspace.project?.id ?? null;
   const rangeKey = parseRangeKey(props.range);
@@ -197,7 +198,7 @@ export function MentionsScreen(props: {
               : { title: "Belum ada sebutan yang ditemukan pada rentang ini.", body: "Ubah rentang tanggal atau jalankan pengumpulan." };
 
   return (
-    <Frame active={props.mode === "sebutan" ? "/sebutan" : props.mode === "perlu-perhatian" ? "/perlu-perhatian" : "/belum-yakin"} workspace={props.workspace} logout={<LogoutForm />}>
+    <Frame active={props.mode === "sebutan" ? "/sebutan" : props.mode === "perlu-perhatian" ? "/perlu-perhatian" : "/belum-yakin"} workspace={props.workspace} logout={<LogoutForm />} pantauWindow={props.pantauWindow}>
       <PageHeader title={title} subtitle={props.workspace.project ? subtitle : "Belum ada proyek. Tambahkan merek untuk mulai memantau."} />
       {props.workspace.projectMissing ? (
         <div className="mt-5">
