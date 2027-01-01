@@ -525,10 +525,17 @@ function FilterBar(props: {
             label="Semua"
           />
           <FilterChip
-            href={href({ ada_frasa_pemicu: "1", halaman: undefined })}
+            href={href({ ada_frasa_pemicu: "1", frasa: undefined, halaman: undefined })}
             current={props.adaFrasaPemicu && !props.frasa}
             label="Ada frasa pemicu"
           />
+          {props.frasa ? (
+            <FilterChip
+              href={href({ frasa: undefined, halaman: undefined })}
+              current
+              label={props.frasa}
+            />
+          ) : null}
         </div>
       ) : null}
       {props.mode === "sebutan" ? (
@@ -704,7 +711,6 @@ function MentionLine(props: {
             kata_kunci: props.kataKunci || undefined,
             cocok_teks: props.cocokTeks || undefined,
             bukti_krisis: props.buktiKrisis ? "1" : undefined,
-            ada_frasa_pemicu: props.adaFrasaPemicu ? "1" : undefined,
             status_isu: props.statusIsu || undefined,
             frasa: phrase,
             halaman: undefined,

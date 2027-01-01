@@ -807,6 +807,61 @@ it("filters by frasa drill-down from phrase chip normalization", () => {
   );
   expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
   expect(screen.queryByRole("link", { name: "stok habis" })).toBeNull();
+  const frasaGroup = screen.getByRole("group", { name: "Frasa pemicu" });
+  const activePhraseChip = [...frasaGroup.querySelectorAll("a")].find(
+    (node) => node.textContent === "antreannya panjang",
+  );
+  expect(activePhraseChip?.getAttribute("aria-current")).toBe("true");
+  expect(screen.getByRole("link", { name: "Ada frasa pemicu" }).getAttribute("aria-current")).not.toBe("true");
+});
+
+it("marks frasa filter chip active and Semua clears frasa only from frasa group", () => {
+  const mentions = [mentionWithStoredPhrases("a", ["antreannya panjang"])];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspaceWithCompetitor(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="30"
+      source="instagram"
+      sentiment="negative"
+      topik="Reputasi"
+      query="kedai"
+      frasa="antreannya panjang"
+      statusIsu="waspada"
+      entitas="merek"
+    />,
+  );
+  const frasaGroup = screen.getByRole("group", { name: "Frasa pemicu" });
+  const semua = [...frasaGroup.querySelectorAll("a")].find((node) => node.textContent === "Semua");
+  expect(semua?.getAttribute("href")).not.toContain("frasa=");
+  expect(semua?.getAttribute("href")).not.toContain("ada_frasa_pemicu=");
+  expect(semua?.getAttribute("href")).toContain("rentang=30");
+  expect(semua?.getAttribute("href")).toContain("entitas=merek");
+  expect(semua?.getAttribute("href")).toContain("status_isu=waspada");
+  const adaFrasaHref = screen.getByRole("link", { name: "Ada frasa pemicu" }).getAttribute("href") ?? "";
+  expect(adaFrasaHref).toContain("ada_frasa_pemicu=1");
+  expect(adaFrasaHref).not.toContain("frasa=");
+});
+
+it("row phrase link lands with matching active Frasa pemicu filter chip", () => {
+  const mentions = [mentionWithStoredPhrases("a", ["antreannya panjang"])];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      adaFrasaPemicu
+    />,
+  );
+  const rowPhraseHref = screen.getByRole("link", { name: "antreannya panjang" }).getAttribute("href") ?? "";
+  expect(rowPhraseHref).toContain("frasa=antreannya");
+  expect(rowPhraseHref).not.toContain("ada_frasa_pemicu=");
 });
 
 it("shows honest empty copy when ada_frasa_pemicu matches no rows", () => {
