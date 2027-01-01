@@ -56,6 +56,7 @@ export function CrisisStatusPanel(props: {
                     topik: row.topicLabel,
                     bukti_krisis: "1",
                     ...(row.waspadaRule.type === "negative_count" ? { sentimen: "negative" } : {}),
+                    ...(row.level === "waspada" || row.level === "crisis" ? { status_isu: row.level } : {}),
                     rentang: props.range,
                   })}
                 >

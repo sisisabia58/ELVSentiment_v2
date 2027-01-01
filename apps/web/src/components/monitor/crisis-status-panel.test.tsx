@@ -33,6 +33,7 @@ describe("CrisisStatusPanel", () => {
     expect(href).toContain("topik=Harga");
     expect(href).toContain("bukti_krisis=1");
     expect(href).toContain("sentimen=negative");
+    expect(href).toContain("status_isu=waspada");
   });
 
   it("omits negative sentiment filter when rules use mention_count", () => {
@@ -60,5 +61,37 @@ describe("CrisisStatusPanel", () => {
     const href = screen.getByRole("link", { name: /Lihat bukti/i }).getAttribute("href") ?? "";
     expect(href).toContain("bukti_krisis=1");
     expect(href).not.toContain("sentimen=negative");
+    expect(href).toContain("status_isu=waspada");
+  });
+
+  it("renders Krisis evidence link with status_isu=crisis", () => {
+    render(
+      <CrisisStatusPanel
+        projectId="p1"
+        topicsEmpty={false}
+        topicsEmptyCopy=""
+        range="30"
+        rows={[
+          {
+            topicId: "layanan",
+            topicLabel: "Layanan",
+            level: "crisis",
+            waspadaRule: { type: "negative_count", threshold: 3, window_days: 7 },
+            crisisRule: { type: "negative_count", threshold: 5, window_days: 7 },
+            manualStatus: null,
+            ruleFired: "crisis",
+            evidenceIds: ["m1", "m2", "m3", "m4", "m5"],
+            ruleSummary: "≥5 sebutan negatif dalam 7 hari",
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Krisis")).toBeTruthy();
+    const href = screen.getByRole("link", { name: /Lihat bukti/i }).getAttribute("href") ?? "";
+    expect(href).toContain("topik=Layanan");
+    expect(href).toContain("bukti_krisis=1");
+    expect(href).toContain("sentimen=negative");
+    expect(href).toContain("status_isu=crisis");
+    expect(href).toContain("rentang=30");
   });
 });
