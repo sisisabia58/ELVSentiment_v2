@@ -32,5 +32,33 @@ describe("CrisisStatusPanel", () => {
     const href = screen.getByRole("link", { name: /Lihat bukti/i }).getAttribute("href") ?? "";
     expect(href).toContain("topik=Harga");
     expect(href).toContain("bukti_krisis=1");
+    expect(href).toContain("sentimen=negative");
+  });
+
+  it("omits negative sentiment filter when rules use mention_count", () => {
+    render(
+      <CrisisStatusPanel
+        projectId="p1"
+        topicsEmpty={false}
+        topicsEmptyCopy=""
+        range="7"
+        rows={[
+          {
+            topicId: "harga",
+            topicLabel: "Harga",
+            level: "waspada",
+            waspadaRule: { type: "mention_count", threshold: 3, window_days: 7 },
+            crisisRule: { type: "mention_count", threshold: 5, window_days: 7 },
+            manualStatus: null,
+            ruleFired: "waspada",
+            evidenceIds: ["m1", "m2", "m3"],
+            ruleSummary: "≥3 sebutan dalam 7 hari",
+          },
+        ]}
+      />,
+    );
+    const href = screen.getByRole("link", { name: /Lihat bukti/i }).getAttribute("href") ?? "";
+    expect(href).toContain("bukti_krisis=1");
+    expect(href).not.toContain("sentimen=negative");
   });
 });

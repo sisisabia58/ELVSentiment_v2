@@ -11,6 +11,12 @@ describe("parseCrisisRule", () => {
     expect(crisisRuleSummary(crisis!)).toBe("≥5 sebutan negatif dalam 7 hari");
   });
 
+  it("accepts mention_count rules", () => {
+    const rule = parseCrisisRule({ type: "mention_count", threshold: 10, window_days: 14 });
+    expect(rule).toEqual({ type: "mention_count", threshold: 10, window_days: 14 });
+    expect(crisisRuleSummary(rule!)).toBe("≥10 sebutan dalam 14 hari");
+  });
+
   it("rejects invalid payloads", () => {
     expect(parseCrisisRule(null)).toBeNull();
     expect(parseCrisisRule({ type: "tier", threshold: 1, window_days: 7 })).toBeNull();

@@ -40,6 +40,10 @@ export function crisisLevelLabel(level: CrisisLevel): string {
   }
 }
 
+export function crisisRuleTypeLabel(type: CrisisRuleType): string {
+  return type === "negative_count" ? "Sebutan negatif" : "Semua sebutan termasuk";
+}
+
 export function crisisRuleSummary(rule: CrisisRule): string {
   const window = rule.window_days;
   const threshold = rule.threshold;
