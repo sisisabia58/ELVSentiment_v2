@@ -29,4 +29,12 @@ describe("RangeSourceLinks", () => {
     render(<RangeSourceLinks projectId="p1" range="7" source="" basePath="/laporan" showGoogleNewsSourceFilter />);
     expect(screen.getByRole("link", { name: "Google News" })).toBeTruthy();
   });
+
+  it("preserves kata_kunci on banding when changing rentang", () => {
+    render(
+      <RangeSourceLinks projectId="p1" range="30" source="" basePath="/banding" kataKunci="kopi" />,
+    );
+    expect(screen.getByRole("link", { name: "7 hari" }).getAttribute("href")).toContain("kata_kunci=kopi");
+    expect(screen.getByRole("link", { name: "7 hari" }).getAttribute("href")).toContain("rentang=7");
+  });
 });

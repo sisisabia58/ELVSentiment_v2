@@ -1,4 +1,20 @@
 import { BRAND_MONITORING_ROLES, parseKeywordRole, type KeywordRole } from "../domain/keyword-role";
+
+export function brandKeywords(variantRoles: Readonly<Record<string, KeywordRole>>): string[] {
+  return Object.entries(variantRoles)
+    .filter(([, role]) => BRAND_MONITORING_ROLES.includes(role))
+    .map(([text]) => text)
+    .sort((left, right) => left.localeCompare(right, "id"));
+}
+
+export function resolveComparisonFocusKeyword(
+  raw: string | undefined,
+  variantRoles: Readonly<Record<string, KeywordRole>>,
+): string {
+  const keyword = raw?.trim() ?? "";
+  if (!keyword || !(keyword in variantRoles)) return "";
+  return keyword;
+}
 import { keywordRolesForMention, type MentionRoleInput } from "./brand-sov";
 import type { PresentedMention } from "./present";
 

@@ -60,6 +60,7 @@ export function buildComparisonModel(input: {
   variantRoles: Readonly<Record<string, KeywordRole>>;
   brandName: string;
   topicLabelById?: Readonly<Record<string, string>>;
+  focusKeyword?: string;
 }): ComparisonModel | null {
   const competitors = competitorKeywords(input.variantRoles);
   if (competitors.length === 0) return null;
@@ -75,12 +76,17 @@ export function buildComparisonModel(input: {
   ];
 
   const window = rangeWindow(input.range, input.now);
-  const included = includedBucketMentions(input.mentions, window.start, window.end, input.source).filter((mention) => {
+  let included = includedBucketMentions(input.mentions, window.start, window.end, input.source).filter((mention) => {
     return (
       mentionMatchesBrandEntity(mention, input.variantRoles) ||
       competitors.some((keyword) => mentionMatchesCompetitorKeyword(mention, keyword, input.variantRoles))
     );
   });
+
+  const focusKeyword = input.focusKeyword?.trim() ?? "";
+  if (focusKeyword && focusKeyword in input.variantRoles) {
+    included = included.filter((mention) => (mention.matchedVariants ?? []).includes(focusKeyword));
+  }
 
   const denominator = included.length;
   const entityCounts = new Map<string, number>();

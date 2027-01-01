@@ -9,7 +9,14 @@ export function RangeSourceLinks(props: {
   source: string;
   basePath: "/laporan" | "/banding";
   showGoogleNewsSourceFilter?: boolean;
+  kataKunci?: string;
 }) {
+  const windowParams = (overrides: { rentang?: string; sumber?: string }) =>
+    projectHref(props.basePath, props.projectId, {
+      rentang: overrides.rentang ?? props.range,
+      sumber: (overrides.sumber ?? props.source) || undefined,
+      kata_kunci: props.kataKunci || undefined,
+    });
   const ranges = ["7", "30", "90"];
   const sources: { id: SourceId | ""; label: string }[] = [
     { id: "", label: "Semua sumber" },
@@ -28,7 +35,7 @@ export function RangeSourceLinks(props: {
         {ranges.map((key) => (
           <Link
             key={key}
-            href={projectHref(props.basePath, props.projectId, { rentang: key, sumber: props.source || undefined })}
+            href={windowParams({ rentang: key })}
             aria-current={props.range === key ? "true" : undefined}
             className={`inline-flex h-11 items-center rounded-lg px-3 text-sm ${props.range === key ? "bg-info-bg font-medium text-primary" : "text-muted-foreground"}`}
           >
@@ -40,10 +47,7 @@ export function RangeSourceLinks(props: {
         {sources.map((item) => (
           <Link
             key={item.label}
-            href={projectHref(props.basePath, props.projectId, {
-              rentang: props.range,
-              sumber: item.id || undefined,
-            })}
+            href={windowParams({ sumber: item.id || undefined })}
             aria-current={props.source === item.id ? "true" : undefined}
             className={`inline-flex h-11 items-center rounded-full border px-3 text-sm ${props.source === item.id ? "border-primary bg-info-bg font-medium text-primary" : "border-border"}`}
           >
