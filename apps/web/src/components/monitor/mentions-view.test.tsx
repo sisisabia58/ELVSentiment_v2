@@ -83,4 +83,9 @@ describe("sebutan drill-down filters", () => {
     const rows = filterMentions([base, competitorMention], "", "", "kopi", topicLabels, keywordRoles);
     expect(rows.map((row) => row.id)).toEqual(["1"]);
   });
+
+  it("filters merek to brand rows only", () => {
+    const rows = filterMentions([base, competitorMention], "", "merek", "", topicLabels, keywordRoles);
+    expect(rows.map((row) => row.id)).toEqual(["1"]);
+  });
 });
