@@ -582,6 +582,76 @@ describe("text match model", () => {
     expect(after.mentions.find((m) => m.id === mentionId)?.textMatch).toBe("literal_match");
   });
 
+  it("promotes includedBucket after tinjau while Jev scoring is still pending", async () => {
+    const db = pgliteQueryable(new PGlite());
+    await applyMigration(db);
+    const owner = await registerOwner(db, { email: "pending-tinjau@example.com", password: "sandi-panjang" });
+    const project = await createProject(db, owner.customerId, "Kopi Pending");
+    const scoredId = randomUUID();
+    const pendingId = randomUUID();
+    await withCustomer(db, owner.customerId, async () => {
+      for (const [id, status] of [
+        [scoredId, "succeeded"],
+        [pendingId, "pending"],
+      ] as const) {
+        await db.query(
+          `insert into mentions (id, customer_id, project_id, source, external_id, excerpt, url, author, posted_at, collected_at, matched_variants, scoring_status)
+           values ($1, $2, $3, 'threads', $4, 'Kopi', null, 'ani', '2026-11-01T00:00:00.000Z', '2026-11-01T00:05:00.000Z', array['kopi'], $5)`,
+          [id, owner.customerId, project.projectId, `ext-${id}`, status],
+        );
+        if (status === "succeeded") {
+          await db.query(
+            `insert into jev_results (mention_id, customer_id, provider, model, raw_response, relevance_noul, sentiment, sentiment_confidence, topic_nouls, created_at)
+             values ($1, $2, 'typesafe', 'jev', '{}', 0.9, 'positive', 0.9, '[]', now())`,
+            [id, owner.customerId],
+          );
+        }
+      }
+    });
+    await db.query(
+      `insert into mention_keyword_associations
+         (id, customer_id, project_id, mention_id, keyword_text, intent, route_id, source, status, collected_at)
+       values (gen_random_uuid(), $1, $2, $3, 'kopi', 'phrase', 'threads.keyword', 'threads', 'no_literal_match', now())`,
+      [owner.customerId, project.projectId, pendingId],
+    );
+    const now = new Date("2026-11-01T03:00:00.000Z");
+    const before = await loadWorkspace(db, owner.customerId, project.projectId, now, readLimits());
+    const dashboardBefore = buildDashboard({
+      mentions: before.mentions,
+      range: "7",
+      source: "all",
+      now,
+      attentionUnread: 0,
+      uncertainOpen: 0,
+      partial: false,
+    });
+    expect(dashboardBefore.includedBucket).toBe(1);
+    expect(dashboardBefore.textMatch).toEqual({ candidates: 2, literal: 0, unknown: 1 });
+    await saveMentionReview(db, owner.customerId, pendingId, {
+      relevance: "relevant",
+      sentiment: "neutral",
+      topics: [],
+    });
+    const after = await loadWorkspace(db, owner.customerId, project.projectId, now, readLimits());
+    const pendingRow = after.mentions.find((m) => m.id === pendingId);
+    expect(pendingRow).toMatchObject({
+      bucket: "included",
+      textMatch: "literal_match",
+      scoringStatus: "pending",
+    });
+    const dashboardAfter = buildDashboard({
+      mentions: after.mentions,
+      range: "7",
+      source: "all",
+      now,
+      attentionUnread: 0,
+      uncertainOpen: 0,
+      partial: false,
+    });
+    expect(dashboardAfter.includedBucket).toBe(2);
+    expect(dashboardAfter.textMatch).toEqual({ candidates: 2, literal: 1, unknown: 1 });
+  });
+
   it("counts candidates, literal matches, and undecided rows in the same range", () => {
     const now = new Date("2026-11-01T03:00:00.000Z");
     const rows = [
