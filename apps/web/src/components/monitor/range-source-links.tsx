@@ -7,7 +7,7 @@ export function RangeSourceLinks(props: {
   projectId: string | null;
   range: string;
   source: string;
-  basePath: "/laporan" | "/banding";
+  basePath: "/laporan" | "/banding" | "/pengumpulan";
   showGoogleNewsSourceFilter?: boolean;
   kataKunci?: string;
 }) {

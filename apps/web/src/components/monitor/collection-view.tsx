@@ -8,6 +8,7 @@ import { sourceHealthCopy } from "@/monitor/load";
 import { SOURCE_NAME } from "@/monitor/policy";
 import { choiceLabel } from "@/monitor/schedule-choice";
 import { EmptyState, PageHeader, Panel } from "./bits";
+import { RangeSourceLinks } from "./range-source-links";
 import { Frame } from "./shell";
 import { RunButton } from "./run-button";
 import { CollectionSchedule } from "./collection-schedule";
@@ -19,6 +20,9 @@ export function CollectionView(props: {
   onRun: () => Promise<{ ok: boolean; error?: string }>;
   runNote?: string | null;
   pantauWindow?: PantauWindow;
+  range: string;
+  source: string;
+  showGoogleNewsSourceFilter: boolean;
 }) {
   const project = props.workspace.project;
   const stale =
@@ -44,6 +48,13 @@ export function CollectionView(props: {
         </div>
       ) : (
         <div className="mt-6 flex flex-col gap-4 lg:gap-5">
+          <RangeSourceLinks
+            projectId={project.id}
+            range={props.range}
+            source={props.source}
+            basePath="/pengumpulan"
+            showGoogleNewsSourceFilter={props.showGoogleNewsSourceFilter}
+          />
           <div className="grid gap-4 sm:grid-cols-2">
             {props.workspace.sources.map((health) => (
               <Panel key={health.source} title={SOURCE_NAME[health.source]}>
