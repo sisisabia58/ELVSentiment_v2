@@ -1,5 +1,8 @@
 export type TextMatch = "literal_match" | "no_literal_match" | "unknown_text" | "legacy_unassessed";
 
+import { dedupeStoryMentions } from "./story-dedupe";
+import type { PresentedMention } from "./present";
+
 export type TextMatchCounts = { candidates: number; literal: number; unknown: number };
 
 export const TEXT_MATCH_LABEL: Record<TextMatch, string> = {
@@ -37,6 +40,11 @@ export function textMatchCounts(mentions: readonly { textMatch: TextMatch }[]): 
     else if (mention.textMatch === "unknown_text" || mention.textMatch === "legacy_unassessed") unknown += 1;
   }
   return { candidates: mentions.length, literal, unknown };
+}
+
+/** Relevansi teks line on Ringkasan/Sebutan — one logical story per cross-outlet cluster (same as includedBucket dedupe). */
+export function textMatchCountsDeduped(mentions: readonly PresentedMention[]): TextMatchCounts {
+  return textMatchCounts(dedupeStoryMentions(mentions));
 }
 
 export type TextMatchFilter = "" | "cocok" | "belum_pasti" | "tidak_cocok";
