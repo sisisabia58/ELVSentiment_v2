@@ -2,9 +2,14 @@ import { describe, expect, it } from "vitest";
 import { presentMention, type StoredMention } from "./present";
 import { readMonitorPolicy } from "./policy";
 import {
+  mentionMatchesAdaFrasaPemicuFilter,
+  mentionMatchesFrasaDrilldown,
   normalizeStoredTriggerPhrases,
   NEGATIVE_TRIGGER_PHRASES_LABEL,
+  parseAdaFrasaPemicuFilter,
+  parseFrasaDrilldownFilter,
   resolveNegativeTriggerPhrases,
+  storedTriggerPhrasesForListFilter,
 } from "./negative-trigger-phrases";
 
 const baseRow: StoredMention = {
@@ -72,5 +77,71 @@ describe("negative trigger phrases", () => {
   it("maps stored phrases through presentMention for Jev negatives", () => {
     const presented = presentMention(baseRow, readMonitorPolicy().scoring);
     expect(presented.negativeTriggerPhrases).toEqual(["minumannya nggak keluar"]);
+    expect(presented.storedNegativeTriggerPhrases).toEqual(["minumannya nggak keluar"]);
+  });
+
+  it("parses ada_frasa_pemicu URL values", () => {
+    expect(parseAdaFrasaPemicuFilter("1")).toBe(true);
+    expect(parseAdaFrasaPemicuFilter("true")).toBe(true);
+    expect(parseAdaFrasaPemicuFilter("0")).toBe(false);
+    expect(parseAdaFrasaPemicuFilter(undefined)).toBe(false);
+  });
+
+  it("parses frasa drill-down URL values", () => {
+    expect(parseFrasaDrilldownFilter("antreannya panjang")).toBe("antreannya panjang");
+    expect(parseFrasaDrilldownFilter("  dua   kata  ")).toBe("dua kata");
+    expect(parseFrasaDrilldownFilter("")).toBeNull();
+  });
+
+  it("list filter uses stored phrases only, not triage excerpt fallback", () => {
+    expect(
+      storedTriggerPhrasesForListFilter({
+        sentiment: "negative",
+        storedNegativeTriggerPhrases: [],
+      }),
+    ).toEqual([]);
+    expect(
+      storedTriggerPhrasesForListFilter({
+        sentiment: "negative",
+        storedNegativeTriggerPhrases: ["stok habis"],
+      }),
+    ).toEqual(["stok habis"]);
+    expect(
+      mentionMatchesAdaFrasaPemicuFilter({
+        bucket: "included",
+        sentiment: "positive",
+        storedNegativeTriggerPhrases: ["stok habis"],
+      }),
+    ).toBe(false);
+    expect(
+      mentionMatchesAdaFrasaPemicuFilter({
+        bucket: "included",
+        sentiment: "negative",
+        storedNegativeTriggerPhrases: [],
+      }),
+    ).toBe(false);
+    expect(
+      mentionMatchesAdaFrasaPemicuFilter({
+        bucket: "excluded",
+        sentiment: "negative",
+        storedNegativeTriggerPhrases: ["stok habis"],
+      }),
+    ).toBe(false);
+    expect(
+      mentionMatchesAdaFrasaPemicuFilter({
+        bucket: "included",
+        sentiment: "negative",
+        storedNegativeTriggerPhrases: ["stok habis"],
+      }),
+    ).toBe(true);
+  });
+
+  it("matches frasa drill-down with Indonesian case folding", () => {
+    const mention = {
+      sentiment: "negative" as const,
+      storedNegativeTriggerPhrases: ["Antreannya Panjang"],
+    };
+    expect(mentionMatchesFrasaDrilldown(mention, "antreannya panjang")).toBe(true);
+    expect(mentionMatchesFrasaDrilldown(mention, "lain")).toBe(false);
   });
 });

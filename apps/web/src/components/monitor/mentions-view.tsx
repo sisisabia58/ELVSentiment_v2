@@ -19,6 +19,7 @@ import {
   textMatchCountsDeduped,
   type TextMatchFilter,
 } from "@/monitor/relevance";
+import { mentionMatchesAdaFrasaPemicuFilter, mentionMatchesFrasaDrilldown } from "@/monitor/negative-trigger-phrases";
 import { emptyCollectionBody } from "@/monitor/copy";
 import { EmptyState, ManualRouteTag, NegativeTriggerPhrases, PageHeader, Panel, SentimentTag, SourceMark } from "./bits";
 import { ReviewForm } from "./review-form";
@@ -43,6 +44,8 @@ export function MentionsScreen(props: {
   cocokTeks?: string;
   buktiKrisis?: boolean;
   crisisEvidenceIds?: readonly string[] | null;
+  adaFrasaPemicu?: boolean;
+  frasa?: string | null;
 }) {
   const projectId = props.workspace.project?.id ?? null;
   const rangeKey = parseRangeKey(props.range);
@@ -59,6 +62,8 @@ export function MentionsScreen(props: {
     kataKunci: props.kataKunci ?? "",
     cocokTeks,
     crisisEvidenceIds: crisisIdSet,
+    adaFrasaPemicu: props.adaFrasaPemicu ?? false,
+    frasa: props.frasa ?? null,
   });
   const searched = props.query
     ? rows.filter((row) => row.excerpt.toLocaleLowerCase("id-ID").includes(props.query.toLocaleLowerCase("id-ID")))
@@ -79,6 +84,8 @@ export function MentionsScreen(props: {
     Boolean(props.kataKunci) ||
     Boolean(cocokTeks) ||
     Boolean(props.buktiKrisis) ||
+    Boolean(props.adaFrasaPemicu) ||
+    Boolean(props.frasa) ||
     rangeKey !== "7";
   const listHref = projectHref(pathFor(props.mode), projectId, {
     rentang: rangeKey,
@@ -90,6 +97,8 @@ export function MentionsScreen(props: {
     kata_kunci: props.kataKunci || undefined,
     cocok_teks: cocokTeks || undefined,
     bukti_krisis: props.buktiKrisis ? "1" : undefined,
+    ada_frasa_pemicu: props.adaFrasaPemicu ? "1" : undefined,
+    frasa: props.frasa || undefined,
     halaman: page > 1 ? String(page) : undefined,
   });
   const textMatchLinks =
@@ -104,6 +113,8 @@ export function MentionsScreen(props: {
           entitas,
           props.kataKunci ?? "",
           props.buktiKrisis ?? false,
+          props.adaFrasaPemicu ?? false,
+          props.frasa ?? null,
         )
       : undefined;
   const title = props.mode === "sebutan" ? "Sebutan" : props.mode === "perlu-perhatian" ? "Perlu perhatian" : "Belum yakin";
@@ -135,7 +146,12 @@ export function MentionsScreen(props: {
                 title: "Tidak ada sebutan yang dihitung pada aturan krisis untuk topik ini.",
                 body: "Sebutan di luar jendela aturan atau di luar filter lain tidak tampil di sini.",
               }
-            : { title: "Belum ada sebutan yang ditemukan pada rentang ini.", body: "Ubah rentang tanggal atau jalankan pengumpulan." };
+            : props.adaFrasaPemicu || props.frasa
+              ? {
+                  title: "Tidak ada sebutan negatif dengan frasa pemicu tersimpan pada filter ini.",
+                  body: "Hapus filter untuk melihat sebutan lain.",
+                }
+              : { title: "Belum ada sebutan yang ditemukan pada rentang ini.", body: "Ubah rentang tanggal atau jalankan pengumpulan." };
 
   return (
     <Frame active={props.mode === "sebutan" ? "/sebutan" : props.mode === "perlu-perhatian" ? "/perlu-perhatian" : "/belum-yakin"} workspace={props.workspace} logout={<LogoutForm />}>
@@ -168,6 +184,8 @@ export function MentionsScreen(props: {
               filtersActive={filtersActive}
               cocokTeks={cocokTeks}
               buktiKrisis={props.buktiKrisis ?? false}
+              adaFrasaPemicu={props.adaFrasaPemicu ?? false}
+              frasa={props.frasa ?? null}
             />
             {props.buktiKrisis ? (
               <p className="text-xs text-muted-foreground">
@@ -199,8 +217,21 @@ export function MentionsScreen(props: {
                           kata_kunci: props.kataKunci || undefined,
                           cocok_teks: cocokTeks || undefined,
                           bukti_krisis: props.buktiKrisis ? "1" : undefined,
+                          ada_frasa_pemicu: props.adaFrasaPemicu ? "1" : undefined,
+                          frasa: props.frasa || undefined,
                         })}
                         mode={props.mode}
+                        projectId={projectId}
+                        rangeKey={rangeKey}
+                        source={props.source}
+                        sentiment={sentiment}
+                        query={props.query}
+                        topik={props.topik ?? ""}
+                        entitas={entitas}
+                        kataKunci={props.kataKunci ?? ""}
+                        cocokTeks={cocokTeks}
+                        buktiKrisis={props.buktiKrisis ?? false}
+                        adaFrasaPemicu={props.adaFrasaPemicu ?? false}
                       />
                     </li>
                   ))}
@@ -274,6 +305,8 @@ function filterParams(
     entitas?: string;
     kataKunci?: string;
     buktiKrisis?: boolean;
+    adaFrasaPemicu?: boolean;
+    frasa?: string | null;
   },
   rangeKey: string,
   sentiment: string,
@@ -290,6 +323,8 @@ function filterParams(
     kata_kunci: props.kataKunci || undefined,
     cocok_teks: cocokTeks || undefined,
     bukti_krisis: props.buktiKrisis ? "1" : undefined,
+    ada_frasa_pemicu: props.adaFrasaPemicu ? "1" : undefined,
+    frasa: props.frasa || undefined,
   };
 }
 
@@ -303,6 +338,8 @@ function textMatchSummaryLinks(
   entitas: "" | "merek" | "pesaing",
   kataKunci: string,
   buktiKrisis: boolean,
+  adaFrasaPemicu: boolean,
+  frasa: string | null,
 ) {
   const shared = {
     rentang: rangeKey,
@@ -313,6 +350,8 @@ function textMatchSummaryLinks(
     entitas: entitas || undefined,
     kata_kunci: kataKunci || undefined,
     bukti_krisis: buktiKrisis ? "1" : undefined,
+    ada_frasa_pemicu: adaFrasaPemicu ? "1" : undefined,
+    frasa: frasa || undefined,
     halaman: undefined,
   };
   return {
@@ -335,6 +374,8 @@ function FilterBar(props: {
   filtersActive: boolean;
   cocokTeks: TextMatchFilter;
   buktiKrisis: boolean;
+  adaFrasaPemicu: boolean;
+  frasa: string | null;
 }) {
   const path = pathFor(props.mode);
   const sentiments: Sentiment[] = ["positive", "neutral", "negative"];
@@ -353,6 +394,8 @@ function FilterBar(props: {
       topik: props.topik || undefined,
       cocok_teks: props.cocokTeks || undefined,
       bukti_krisis: props.buktiKrisis ? "1" : undefined,
+      ada_frasa_pemicu: props.adaFrasaPemicu ? "1" : undefined,
+      frasa: props.frasa || undefined,
       ...extra,
     });
   return (
@@ -366,6 +409,8 @@ function FilterBar(props: {
           {activeTopikLabel ? <input type="hidden" name="topik" value={activeTopikLabel} /> : null}
           {props.cocokTeks ? <input type="hidden" name="cocok_teks" value={props.cocokTeks} /> : null}
           {props.buktiKrisis ? <input type="hidden" name="bukti_krisis" value="1" /> : null}
+          {props.adaFrasaPemicu ? <input type="hidden" name="ada_frasa_pemicu" value="1" /> : null}
+          {props.frasa ? <input type="hidden" name="frasa" value={props.frasa} /> : null}
           <input name="q" defaultValue={props.query} placeholder="Cari sebutan" aria-label="Cari sebutan" className="h-11 w-0 min-w-0 flex-1 rounded-lg border border-input-border bg-surface px-3 text-sm" />
           <button type="submit" className="h-11 shrink-0 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Cari</button>
         </form>
@@ -411,6 +456,20 @@ function FilterBar(props: {
             href={href({ cocok_teks: "tidak_cocok", halaman: undefined })}
             current={props.cocokTeks === "tidak_cocok"}
             label="Tidak cocok teks"
+          />
+        </div>
+      ) : null}
+      {props.mode === "sebutan" ? (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Frasa pemicu">
+          <FilterChip
+            href={href({ ada_frasa_pemicu: undefined, frasa: undefined, halaman: undefined })}
+            current={!props.adaFrasaPemicu && !props.frasa}
+            label="Semua"
+          />
+          <FilterChip
+            href={href({ ada_frasa_pemicu: "1", halaman: undefined })}
+            current={props.adaFrasaPemicu && !props.frasa}
+            label="Ada frasa pemicu"
           />
         </div>
       ) : null}
@@ -471,6 +530,8 @@ function rowsFor(
     kataKunci: string;
     cocokTeks: TextMatchFilter;
     crisisEvidenceIds: ReadonlySet<string> | null;
+    adaFrasaPemicu: boolean;
+    frasa: string | null;
   },
 ): PresentedMention[] {
   const timestamp = mode === "sebutan"
@@ -486,6 +547,8 @@ function rowsFor(
     if (!mentionMatchesPantauSourceFilter(mention.source as SourceId, source || undefined)) return false;
     if (sentiment && mention.sentiment !== sentiment) return false;
     if (mode === "sebutan" && !mentionMatchesTextMatchFilter(mention, drilldown.cocokTeks)) return false;
+    if (mode === "sebutan" && drilldown.adaFrasaPemicu && !mentionMatchesAdaFrasaPemicuFilter(mention)) return false;
+    if (mode === "sebutan" && drilldown.frasa && !mentionMatchesFrasaDrilldown(mention, drilldown.frasa)) return false;
     if (mode === "perlu-perhatian") return mention.needsAttention;
     if (mode === "belum-yakin") return mention.bucket === "not_sure";
     if (!mentionMatchesTopik(mention, drilldown.topik, workspace.topicLabels)) return false;
@@ -509,8 +572,42 @@ function rowsFor(
   return rows;
 }
 
-function MentionLine(props: { mention: PresentedMention; now: string; href: string; mode: string }) {
+function MentionLine(props: {
+  mention: PresentedMention;
+  now: string;
+  href: string;
+  mode: string;
+  projectId: string | null;
+  rangeKey: string;
+  source: string;
+  sentiment: string;
+  query: string;
+  topik: string;
+  entitas: "" | "merek" | "pesaing";
+  kataKunci: string;
+  cocokTeks: TextMatchFilter;
+  buktiKrisis: boolean;
+  adaFrasaPemicu: boolean;
+}) {
   const mention = props.mention;
+  const phraseHref =
+    props.mode === "sebutan"
+      ? (phrase: string) =>
+          projectHref("/sebutan", props.projectId, {
+            rentang: props.rangeKey,
+            sumber: props.source || undefined,
+            sentimen: props.sentiment || undefined,
+            q: props.query || undefined,
+            topik: props.topik || undefined,
+            entitas: props.entitas || undefined,
+            kata_kunci: props.kataKunci || undefined,
+            cocok_teks: props.cocokTeks || undefined,
+            bukti_krisis: props.buktiKrisis ? "1" : undefined,
+            ada_frasa_pemicu: props.adaFrasaPemicu ? "1" : undefined,
+            frasa: phrase,
+            halaman: undefined,
+          })
+      : undefined;
   return (
     <div className="flex gap-3">
       <span className="grid size-9 place-items-center rounded-full bg-surface-subtle text-xs font-semibold">{mention.initials}</span>
@@ -531,7 +628,7 @@ function MentionLine(props: { mention: PresentedMention; now: string; href: stri
           {mention.read ? <span> · Dibaca</span> : <span> · Belum dibaca</span>}
         </p>
         <p className="mt-1 line-clamp-2 text-sm leading-6">{mention.excerpt}</p>
-        <NegativeTriggerPhrases phrases={mention.negativeTriggerPhrases} compact />
+        <NegativeTriggerPhrases phrases={mention.negativeTriggerPhrases} compact phraseHref={phraseHref} />
         {storyOutletLabel(mention.storyOutletCount) ? (
           <p className="mt-1 text-xs text-muted-foreground">{storyOutletLabel(mention.storyOutletCount)}</p>
         ) : null}

@@ -701,3 +701,127 @@ it("keeps Google News unavailable empty state when crisis-evidence filter is act
   expect(screen.getByText("Tidak tersedia")).toBeTruthy();
   expect(screen.queryByText(/1–1 dari/)).toBeNull();
 });
+
+function mentionWithStoredPhrases(id: string, stored: string[], sentiment: PresentedMention["sentiment"] = "negative") {
+  return {
+    ...mentionWithTopic(id, sentiment, "reputasi"),
+    negativeTriggerPhrases: stored,
+    storedNegativeTriggerPhrases: stored,
+  };
+}
+
+it("renders Frasa pemicu filter chips with Ada frasa pemicu link", () => {
+  const mentions = [mentionWithStoredPhrases("a", ["antreannya panjang"])];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+    />,
+  );
+  const group = screen.getByRole("group", { name: "Frasa pemicu" });
+  expect(group).toBeTruthy();
+  const chip = screen.getByRole("link", { name: "Ada frasa pemicu" });
+  expect(chip.getAttribute("href")).toContain("ada_frasa_pemicu=1");
+  expect(chip.getAttribute("href")).toContain("rentang=7");
+});
+
+it("filters ada_frasa_pemicu to included negatives with stored phrases and aligns counts", () => {
+  const mentions = [
+    mentionWithStoredPhrases("with-phrase", ["antreannya panjang"]),
+    {
+      ...mentionWithTopic("neg-no-phrase", "negative", "reputasi"),
+      negativeTriggerPhrases: [],
+      storedNegativeTriggerPhrases: [],
+    },
+    {
+      ...mentionWithTopic("triage-only", "negative", "reputasi"),
+      negativeTriggerPhrases: ["kutipan triase"],
+      storedNegativeTriggerPhrases: [],
+    },
+    mentionWithTopic("pos", "positive", "reputasi"),
+  ];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      adaFrasaPemicu
+    />,
+  );
+  expect(screen.getByRole("link", { name: "Ada frasa pemicu" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
+  expect(screen.getByText(/1–1 dari 1 sebutan/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "antreannya panjang" }).getAttribute("href")).toContain("frasa=");
+});
+
+it("composes ada_frasa_pemicu with sentimen and topik without dropping rentang", () => {
+  const mentions = [
+    mentionWithStoredPhrases("match", ["antreannya panjang"], "negative"),
+    mentionWithStoredPhrases("wrong-sentiment", ["antreannya panjang"], "positive"),
+    { ...mentionWithStoredPhrases("wrong-topic", ["antreannya panjang"]), topics: ["isu-produk"] },
+  ];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="30"
+      source=""
+      sentiment="negative"
+      topik="Reputasi"
+      query=""
+      adaFrasaPemicu
+    />,
+  );
+  expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
+  expect(screen.getByText(/1–1 dari 1 sebutan/)).toBeTruthy();
+});
+
+it("filters by frasa drill-down from phrase chip normalization", () => {
+  const mentions = [
+    mentionWithStoredPhrases("a", ["Antreannya Panjang"]),
+    mentionWithStoredPhrases("b", ["stok habis"]),
+  ];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      frasa="antreannya panjang"
+    />,
+  );
+  expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "stok habis" })).toBeNull();
+});
+
+it("shows honest empty copy when ada_frasa_pemicu matches no rows", () => {
+  const mentions = [mentionWithTopic("neg", "negative", "reputasi")];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      adaFrasaPemicu
+    />,
+  );
+  expect(screen.getByText("Tidak ada sebutan negatif dengan frasa pemicu tersimpan pada filter ini.")).toBeTruthy();
+  expect(screen.queryByText(/antreannya/)).toBeNull();
+});

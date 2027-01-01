@@ -4,6 +4,7 @@ import { withClient } from "@/db/pg";
 import { crisisEvidenceMentionIds, parseCrisisEvidenceFilter } from "@/monitor/crisis-evidence-filter";
 import { requireWorkspace } from "@/monitor/session-page";
 import { parsePantauSourceFilter } from "@/monitor/source-filter";
+import { parseAdaFrasaPemicuFilter, parseFrasaDrilldownFilter } from "@/monitor/negative-trigger-phrases";
 import { loadProjectTopicCrisis } from "@/projects/crisis-handlers";
 
 type Filters = {
@@ -19,6 +20,8 @@ type Filters = {
   kata_kunci?: string;
   cocok_teks?: string;
   bukti_krisis?: string;
+  ada_frasa_pemicu?: string;
+  frasa?: string;
 };
 
 async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
@@ -55,6 +58,8 @@ async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
       cocokTeks={filters.cocok_teks}
       buktiKrisis={buktiKrisis}
       crisisEvidenceIds={crisisEvidenceIds}
+      adaFrasaPemicu={parseAdaFrasaPemicuFilter(filters.ada_frasa_pemicu)}
+      frasa={parseFrasaDrilldownFilter(filters.frasa)}
     />
   );
 }

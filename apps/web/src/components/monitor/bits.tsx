@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "cn";
 import { describeChange, formatNumber, formatSigned } from "@/monitor/format";
@@ -156,19 +157,27 @@ export function ScoreValue(props: { value: number | null }) {
   return <span className="text-[32px] font-semibold leading-none tracking-tight tabular-nums text-foreground">{formatSigned(props.value)}</span>;
 }
 
-export function NegativeTriggerPhrases(props: { phrases?: string[]; compact?: boolean }) {
+export function NegativeTriggerPhrases(props: {
+  phrases?: string[];
+  compact?: boolean;
+  phraseHref?: (phrase: string) => string;
+}) {
   const phrases = props.phrases ?? [];
   if (phrases.length === 0) return null;
+  const chipClass = "rounded-full bg-negatif-bg px-2 py-0.5 text-xs font-medium text-negatif";
   return (
     <div className={props.compact ? "mt-1.5" : "mt-3"}>
       <p className="text-xs font-medium text-muted-foreground">{NEGATIVE_TRIGGER_LABEL}</p>
       <ul className={cn("mt-1 flex flex-wrap gap-1.5", !props.compact && "mt-2")}>
         {phrases.map((phrase) => (
-          <li
-            key={phrase}
-            className="rounded-full bg-negatif-bg px-2 py-0.5 text-xs font-medium text-negatif"
-          >
-            {phrase}
+          <li key={phrase}>
+            {props.phraseHref ? (
+              <Link href={props.phraseHref(phrase)} className={`inline-flex ${chipClass}`}>
+                {phrase}
+              </Link>
+            ) : (
+              <span className={chipClass}>{phrase}</span>
+            )}
           </li>
         ))}
       </ul>
