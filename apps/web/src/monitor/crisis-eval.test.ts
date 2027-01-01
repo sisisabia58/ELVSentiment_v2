@@ -173,6 +173,49 @@ describe("evaluateTopicCrisis", () => {
     expect(new Set(ids)).toEqual(new Set(["m0", "m1"]));
   });
 
+  it("fires Waspada on mention_count including non-negative included mentions", () => {
+    function mention(
+      id: string,
+      day: string,
+      sentiment: "negative" | "positive" | "neutral",
+    ): PresentedMention {
+      return negative(id, day, { sentiment, excerpt: `post ${id}` });
+    }
+    const mentions = [
+      mention("m0", "2026-11-01", "negative"),
+      mention("m1", "2026-11-03", "positive"),
+      mention("m2", "2026-11-05", "neutral"),
+    ];
+    const result = evaluateTopicCrisis({
+      mentions,
+      topicId: "harga",
+      waspadaRule: { type: "mention_count", threshold: 3, window_days: 7 },
+      crisisRule: { type: "mention_count", threshold: 5, window_days: 7 },
+      manualStatus: null,
+      windowEnd: now,
+    });
+    expect(result.level).toBe("waspada");
+    expect(result.evidenceIds).toHaveLength(3);
+  });
+
+  it("does not count excluded bucket mentions for mention_count", () => {
+    const mentions = [
+      negative("m0", "2026-11-01"),
+      negative("m1", "2026-11-03", { bucket: "excluded" }),
+      negative("m2", "2026-11-05"),
+    ];
+    const result = evaluateTopicCrisis({
+      mentions,
+      topicId: "harga",
+      waspadaRule: { type: "mention_count", threshold: 3, window_days: 7 },
+      crisisRule: { type: "mention_count", threshold: 5, window_days: 7 },
+      manualStatus: null,
+      windowEnd: now,
+    });
+    expect(result.level).toBe("normal");
+    expect(result.evidenceIds).toEqual([]);
+  });
+
   it("honors manual override over evaluation", () => {
     const mentions = ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"].map((day, index) =>
       negative(`m${index}`, day),

@@ -61,4 +61,17 @@ describe("CrisisRulesForm", () => {
       }),
     );
   });
+
+  it("persists mention_count when jenis hitungan is changed", async () => {
+    render(<CrisisRulesForm projectId="p1" topics={[{ id: "harga", label: "Harga" }]} initial={initial} />);
+    fireEvent.change(screen.getByLabelText("Jenis hitungan"), { target: { value: "mention_count" } });
+    fireEvent.click(screen.getByRole("button", { name: "Simpan aturan" }));
+    await waitFor(() => expect(saveTopicCrisisRulesAction).toHaveBeenCalledTimes(1));
+    expect(saveTopicCrisisRulesAction).toHaveBeenCalledWith({
+      projectId: "p1",
+      topicId: "harga",
+      waspada: { type: "mention_count", threshold: 3, window_days: 7 },
+      crisis: { type: "mention_count", threshold: 5, window_days: 7 },
+    });
+  });
 });

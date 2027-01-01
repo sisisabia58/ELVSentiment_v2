@@ -5,7 +5,14 @@ import {
   saveTopicCrisisManualStatusAction,
   saveTopicCrisisRulesAction,
 } from "@/app/proyek/actions";
-import { crisisLevelLabel, crisisRuleSummary, type CrisisLevel, type CrisisRule } from "@/domain/crisis-status";
+import {
+  crisisLevelLabel,
+  crisisRuleSummary,
+  crisisRuleTypeLabel,
+  type CrisisLevel,
+  type CrisisRule,
+  type CrisisRuleType,
+} from "@/domain/crisis-status";
 import { Panel } from "./bits";
 
 export function CrisisRulesForm(props: {
@@ -59,6 +66,9 @@ function TopicCrisisEditor(props: {
     crisisRule: { type: "negative_count" as const, threshold: 5, window_days: 7 },
     manualStatus: null,
   };
+  const initialRuleType: CrisisRuleType =
+    defaults.waspadaRule.type === defaults.crisisRule.type ? defaults.waspadaRule.type : "negative_count";
+  const [ruleType, setRuleType] = useState<CrisisRuleType>(initialRuleType);
   const [waspadaThreshold, setWaspadaThreshold] = useState(String(defaults.waspadaRule.threshold));
   const [crisisThreshold, setCrisisThreshold] = useState(String(defaults.crisisRule.threshold));
   const [windowDays, setWindowDays] = useState(String(defaults.waspadaRule.window_days));
@@ -72,8 +82,8 @@ function TopicCrisisEditor(props: {
     const crisis = Number(crisisThreshold);
     if (![window, waspada, crisis].every((value) => Number.isFinite(value) && value >= 1)) return null;
     return {
-      waspada: { type: "negative_count", threshold: Math.floor(waspada), window_days: Math.floor(window) },
-      crisis: { type: "negative_count", threshold: Math.floor(crisis), window_days: Math.floor(window) },
+      waspada: { type: ruleType, threshold: Math.floor(waspada), window_days: Math.floor(window) },
+      crisis: { type: ruleType, threshold: Math.floor(crisis), window_days: Math.floor(window) },
     };
   }
 
@@ -83,6 +93,17 @@ function TopicCrisisEditor(props: {
       <p className="mt-1 text-xs text-muted-foreground">
         Saat ini: Waspada {crisisRuleSummary(defaults.waspadaRule)} · Krisis {crisisRuleSummary(defaults.crisisRule)}
       </p>
+      <label className="mt-3 block text-sm">
+        Jenis hitungan
+        <select
+          className="mt-1 h-11 w-full rounded-lg border border-input-border px-3"
+          value={ruleType}
+          onChange={(event) => setRuleType(event.target.value as CrisisRuleType)}
+        >
+          <option value="negative_count">{crisisRuleTypeLabel("negative_count")}</option>
+          <option value="mention_count">{crisisRuleTypeLabel("mention_count")}</option>
+        </select>
+      </label>
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
         <label className="text-sm">
           Ambang Waspada

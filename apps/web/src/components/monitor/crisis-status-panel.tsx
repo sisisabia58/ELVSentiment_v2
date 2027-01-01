@@ -55,7 +55,7 @@ export function CrisisStatusPanel(props: {
                   href={projectHref("/sebutan", props.projectId, {
                     topik: row.topicLabel,
                     bukti_krisis: "1",
-                    sentimen: "negative",
+                    ...(row.waspadaRule.type === "negative_count" ? { sentimen: "negative" } : {}),
                     rentang: props.range,
                   })}
                 >

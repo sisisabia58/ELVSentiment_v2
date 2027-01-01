@@ -95,6 +95,32 @@ describe("crisisEvidenceMentionIds", () => {
     expect(ids).toEqual([]);
   });
 
+  it("includes non-negative mentions when stored rules use mention_count", () => {
+    const mentions = [
+      negative("m0", "2026-11-01"),
+      { ...negative("m1", "2026-11-03"), sentiment: "positive" as const },
+      negative("m2", "2026-11-05"),
+    ];
+    const ids = crisisEvidenceMentionIds({
+      mentions,
+      topik: "Harga",
+      topicLabels,
+      stored: new Map([
+        [
+          "harga",
+          {
+            topicId: "harga",
+            waspadaRule: { type: "mention_count", threshold: 3, window_days: 7 },
+            crisisRule: { type: "mention_count", threshold: 5, window_days: 7 },
+            manualStatus: null,
+          },
+        ],
+      ]),
+      windowEnd: now,
+    });
+    expect(new Set(ids)).toEqual(new Set(["m0", "m1", "m2"]));
+  });
+
   it("still returns counting mentions when manual override keeps status Normal", () => {
     const mentions = ["2026-11-01", "2026-11-02", "2026-11-03"].map((day, index) =>
       negative(`m${index}`, day),

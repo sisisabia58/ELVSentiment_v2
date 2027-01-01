@@ -89,7 +89,7 @@ export function evaluateTopicCrisis(input: {
   return { level: "normal", evidenceIds: [] };
 }
 
-/** Deduped negative mention ids in the waspada rule window that count toward topic rules (including when no rule fired). */
+/** Deduped mention ids that count toward topic rules in the waspada rule window (including when no rule fired). */
 export function crisisRuleCountingMentionIds(input: {
   mentions: readonly PresentedMention[];
   topicId: string;
