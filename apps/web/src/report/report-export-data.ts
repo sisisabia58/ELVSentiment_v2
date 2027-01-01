@@ -11,12 +11,24 @@ import type { PresentedMention } from "@/monitor/present";
 import { isOpenUncertain } from "@/monitor/present";
 import { buildRingkasanApiV1, type RingkasanApiV1 } from "@/monitor/ringkasan-api";
 import { parseRangeKey, rangeWindow, type RangeKey } from "@/monitor/range";
+import { resolveNegativeTriggerPhrases } from "@/monitor/negative-trigger-phrases";
 import { includedBucketMentions } from "@/monitor/window-counts";
 import { readProjectTopicCrisisMap } from "@/projects/crisis-handlers";
+
+/** Max rows in Laporan preview/PDF; sorted by attention then recency (see `buildNegativeTriggerHighlights`). */
+export const NEGATIVE_TRIGGER_HIGHLIGHT_LIMIT = 10;
+
+export type NegativeTriggerHighlight = {
+  mentionId: string;
+  excerpt: string;
+  topicLabel: string | null;
+  phrases: string[];
+};
 
 export type ReportExportDataV1 = RingkasanApiV1 & {
   comparison: ComparisonModel | null;
   crisis: TopicCrisisView[];
+  negativeTriggerHighlights: NegativeTriggerHighlight[];
   narrative: {
     status: PantauNarrativeRow["status"];
     displayBody: string | null;
@@ -54,6 +66,59 @@ export function topMediaOutletsFromMentions(
 }
 
 export type ReportFilters = { rentang?: string; sumber?: string };
+
+function shortExcerpt(text: string, max = 120): string {
+  const trimmed = text.replace(/\s+/g, " ").trim();
+  if (trimmed.length <= max) return trimmed;
+  return `${trimmed.slice(0, max - 1)}…`;
+}
+
+function topicLabelForMention(
+  mention: PresentedMention,
+  topicLabelById: Record<string, string>,
+): string | null {
+  const primary = mention.topics[0];
+  if (!primary) return null;
+  return topicLabelById[primary] ?? primary;
+}
+
+/** Included-bucket negatives in window with stored frasa pemicu (fixed server sort). */
+export function buildNegativeTriggerHighlights(
+  mentions: readonly PresentedMention[],
+  range: RangeKey,
+  source: SourceKey,
+  now: Date,
+  topicLabelById: Record<string, string>,
+): NegativeTriggerHighlight[] {
+  const window = rangeWindow(range, now);
+  const included = includedBucketMentions(mentions, window.start, window.end, source);
+  const candidates = included
+    .map((mention) => {
+      const phrases = resolveNegativeTriggerPhrases({
+        sentiment: mention.sentiment,
+        stored: mention.negativeTriggerPhrases,
+      });
+      if (phrases.length === 0) return null;
+      return { mention, phrases };
+    });
+  const ranked = candidates
+    .filter((row): row is NonNullable<typeof row> => row !== null)
+    .sort((a, b) => {
+      const attentionA = a.mention.needsAttention || a.mention.attentionUnread ? 1 : 0;
+      const attentionB = b.mention.needsAttention || b.mention.attentionUnread ? 1 : 0;
+      if (attentionB !== attentionA) return attentionB - attentionA;
+      const timeA = Date.parse(a.mention.occurredAt ?? a.mention.collectedAt);
+      const timeB = Date.parse(b.mention.occurredAt ?? b.mention.collectedAt);
+      return timeB - timeA;
+    })
+    .slice(0, NEGATIVE_TRIGGER_HIGHLIGHT_LIMIT);
+  return ranked.map(({ mention, phrases }) => ({
+    mentionId: mention.id,
+    excerpt: shortExcerpt(mention.excerpt),
+    topicLabel: topicLabelForMention(mention, topicLabelById),
+    phrases,
+  }));
+}
 
 /** Must run inside an active `withCustomer` transaction (no nested tenant wrappers). */
 export async function buildReportExportData(
@@ -116,6 +181,13 @@ export async function buildReportExportData(
     ...ringkasan,
     comparison,
     crisis,
+    negativeTriggerHighlights: buildNegativeTriggerHighlights(
+      workspace.mentions,
+      range,
+      sourceKey,
+      now,
+      topicLabelById,
+    ),
     narrative: {
       status: narrativeRow.status,
       displayBody: narrativeRow.displayBody,

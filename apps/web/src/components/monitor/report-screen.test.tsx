@@ -65,6 +65,32 @@ describe("ReportScreen", () => {
     expect(button.getAttribute("data-pdf-href")).toContain("rentang=7");
   });
 
+  it("preview Sentimen card shows frasa pemicu from export data", () => {
+    render(
+      <ReportScreen
+        workspace={workspace}
+        exportData={fixtureReportExportDataV1}
+        range="7"
+        source="all"
+        crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+      />,
+    );
+    expect(screen.getByText(/antreannya panjang/)).toBeTruthy();
+  });
+
+  it("preview shows empty frasa copy when highlights empty", () => {
+    render(
+      <ReportScreen
+        workspace={workspace}
+        exportData={{ ...fixtureReportExportDataV1, negativeTriggerHighlights: [] }}
+        range="7"
+        source="all"
+        crisisTopicsEmptyCopy="Belum ada topik yang dapat ditampilkan."
+      />,
+    );
+    expect(screen.getByText(/Tidak ada frasa pemicu pada sebutan negatif/)).toBeTruthy();
+  });
+
   it("preview card shows crisis levels from export data", () => {
     render(
       <ReportScreen

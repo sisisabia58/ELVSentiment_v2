@@ -7,6 +7,7 @@ import { projectHref } from "@/monitor/links";
 import type { Workspace } from "@/monitor/load";
 import { pantauNarrativeUiEnabled } from "@/monitor/pantau-narrative/feature";
 import { crisisPreviewCardBody, CRISIS_SECTION_TITLE } from "@/report/crisis-presentation";
+import { negativeTriggerPreviewLines } from "@/report/negative-trigger-presentation";
 import { PantauNarrativePanel } from "./pantau-narrative-panel";
 import { EmptyState, PageHeader, Panel } from "./bits";
 import { Frame } from "./shell";
@@ -31,7 +32,10 @@ function sectionCards(data: ReportExportDataV1, showTopics: boolean, crisisTopic
     },
     {
       title: "Sentimen",
-      body: `Positif ${data.snapshot.totals.positif} · Netral ${data.snapshot.totals.netral} · Negatif ${data.snapshot.totals.negatif}`,
+      body: [
+        `Positif ${data.snapshot.totals.positif} · Netral ${data.snapshot.totals.netral} · Negatif ${data.snapshot.totals.negatif}`,
+        negativeTriggerPreviewLines(data.negativeTriggerHighlights),
+      ].join(" · "),
     },
   ];
   if (data.comparison && data.comparison.shareOfCollected.length > 0) {

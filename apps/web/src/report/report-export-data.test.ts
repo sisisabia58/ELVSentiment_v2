@@ -6,7 +6,7 @@ import { evaluateTopicCrisis } from "@/monitor/crisis-eval";
 import type { PresentedMention } from "@/monitor/present";
 import { presentMention, type StoredMention } from "@/monitor/present";
 import { buildRingkasanApiV1 } from "@/monitor/ringkasan-api";
-import { topMediaOutletsFromMentions } from "./report-export-data";
+import { buildNegativeTriggerHighlights, topMediaOutletsFromMentions } from "./report-export-data";
 
 const approved = {
   approved: true,
@@ -155,6 +155,50 @@ describe("report export helpers", () => {
   it("topMediaOutlets counts story outlet threshold", () => {
     const outlets = topMediaOutletsFromMentions(mentions, "7", "all", now);
     expect(outlets[0]?.outletStories).toBeGreaterThanOrEqual(1);
+  });
+
+  it("buildNegativeTriggerHighlights keeps one negative with stored phrases in window", () => {
+    const now = new Date("2026-11-07T12:00:00.000Z");
+    const topicLabelById = { harga: "Harga" };
+    const inRangeNegative = presentMention(
+      stored({
+        id: "neg-phrases",
+        sentiment: "negative",
+        negativeTriggerPhrases: ["antreannya panjang"],
+        postedAt: "2026-11-05T08:00:00.000Z",
+        collectedAt: "2026-11-05T09:00:00.000Z",
+        topicNouls: [{ id: "harga", noul: 0.9 }],
+      }),
+      approved,
+    );
+    const positive = presentMention(stored({ id: "pos", postedAt: "2026-11-05T08:00:00.000Z" }), approved);
+    const outOfWindow = presentMention(
+      stored({
+        id: "old-neg",
+        sentiment: "negative",
+        negativeTriggerPhrases: ["tidak masuk"],
+        postedAt: "2026-10-01T08:00:00.000Z",
+        collectedAt: "2026-10-01T09:00:00.000Z",
+      }),
+      approved,
+    );
+    const highlights = buildNegativeTriggerHighlights(
+      [inRangeNegative, positive, outOfWindow],
+      "7",
+      "all",
+      now,
+      topicLabelById,
+    );
+    expect(highlights).toHaveLength(1);
+    expect(highlights[0]?.mentionId).toBe("neg-phrases");
+    expect(highlights[0]?.phrases).toEqual(["antreannya panjang"]);
+    expect(highlights[0]?.topicLabel).toBe("Harga");
+  });
+
+  it("buildNegativeTriggerHighlights empty when no negative phrases in range", () => {
+    const now = new Date("2026-11-07T12:00:00.000Z");
+    const positiveOnly = presentMention(stored(), approved);
+    expect(buildNegativeTriggerHighlights([positiveOnly], "7", "all", now, {})).toEqual([]);
   });
 
   it("ringkasan api stable for export parity", () => {

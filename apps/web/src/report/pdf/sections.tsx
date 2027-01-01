@@ -5,6 +5,11 @@ import { formatWib } from "@/monitor/format";
 import type { ReportExportDataV1 } from "../report-export-data";
 import { lensDashboardCopy } from "@/monitor/policy";
 import { CRISIS_SECTION_TITLE, crisisReportLines } from "../crisis-presentation";
+import {
+  NEGATIVE_TRIGGER_EMPTY_COPY,
+  negativeTriggerReportLines,
+  negativeTriggerSectionTitle,
+} from "../negative-trigger-presentation";
 import { comparisonBarsSvg, sentimentStackSvg, trendLineSvg } from "../chart-svg";
 import { pdfStyles } from "./styles";
 
@@ -134,6 +139,22 @@ export function SentimentSection({ data }: { data: ReportExportDataV1 }) {
       </Text>
       <Text style={pdfStyles.body}>Perlu perhatian dalam rentang: {data.snapshot.attentionInRange}</Text>
       <Text style={pdfStyles.body}>Belum yakin dalam rentang: {data.snapshot.uncertainInRange}</Text>
+      <View style={{ marginTop: 12 }}>
+        <Text style={pdfStyles.sectionTitle}>{negativeTriggerSectionTitle()}</Text>
+        {data.negativeTriggerHighlights.length === 0 ? (
+          <Text style={pdfStyles.body}>{NEGATIVE_TRIGGER_EMPTY_COPY}</Text>
+        ) : (
+          data.negativeTriggerHighlights.map((row) => {
+            const line = negativeTriggerReportLines([row])[0]!;
+            return (
+            <View key={row.mentionId} style={{ marginBottom: 6 }}>
+              <Text style={pdfStyles.body}>{line.headline}</Text>
+              <Text style={pdfStyles.body}>{line.phraseLine}</Text>
+            </View>
+            );
+          })
+        )}
+      </View>
     </View>
   );
 }
