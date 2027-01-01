@@ -5,10 +5,14 @@ import { CollectionView } from "@/components/monitor/collection-view";
 import { runNowAction } from "@/app/dasbor/actions";
 import { readLimits } from "@/projects/schedules";
 import { SOURCES_UNAVAILABLE_COPY, selectedSourcesReady } from "@/monitor/load";
+import { pantauWindowFromQuery } from "@/monitor/links";
 import { requireWorkspace } from "@/monitor/session-page";
 
-async function Body({ searchParams }: { searchParams: Promise<{ proyek?: string }> }) {
+type Filters = { proyek?: string; rentang?: string; sumber?: string; source?: string };
+
+async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
   const filters = await searchParams;
+  const pantauWindow = pantauWindowFromQuery(filters);
   const { now, workspace } = await requireWorkspace(filters.proyek);
   const projectId = workspace.project?.id ?? "";
   async function runNow(): Promise<{ ok: boolean; error?: string }> {
@@ -27,11 +31,12 @@ async function Body({ searchParams }: { searchParams: Promise<{ proyek?: string 
       staleSeconds={readLimits().workerHeartbeatStaleSeconds}
       onRun={runNow}
       runNote={workspace.project && !sourcesReady ? SOURCES_UNAVAILABLE_COPY : null}
+      pantauWindow={pantauWindow}
     />
   );
 }
 
-export default function Page({ searchParams }: { searchParams: Promise<{ proyek?: string }> }) {
+export default function Page({ searchParams }: { searchParams: Promise<Filters> }) {
   return (
     <Suspense fallback={null}>
       <Body searchParams={searchParams} />

@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import { MentionsScreen } from "@/components/monitor/mentions-view";
+import { pantauWindowFromQuery } from "@/monitor/links";
 import { requireWorkspace } from "@/monitor/session-page";
 
 type Filters = { proyek?: string; rentang?: string; sumber?: string; halaman?: string; tinjau?: string };
 
 async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
   const filters = await searchParams;
+  const pantauWindow = pantauWindowFromQuery(filters);
   const { now, workspace } = await requireWorkspace(filters.proyek);
   return (
     <MentionsScreen
@@ -17,6 +19,7 @@ async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
       source={filters.sumber ?? ""}
       query=""
       reviewId={filters.tinjau}
+      pantauWindow={pantauWindow}
     />
   );
 }
