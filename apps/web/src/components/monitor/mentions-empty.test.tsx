@@ -612,6 +612,68 @@ it("filters Sebutan to crisis-evidence mention ids and aligns header, summary, a
   expect(screen.getByText(/1–3 dari 3 sebutan/)).toBeTruthy();
   expect(screen.getAllByRole("listitem")).toHaveLength(3);
   expect(screen.getByRole("link", { name: "Hapus filter" })).toBeTruthy();
+  const buktiGroup = screen.getByRole("group", { name: "Bukti aturan" });
+  expect(screen.getByRole("link", { name: "Bukti aturan" }).getAttribute("aria-current")).toBe("true");
+  const semuaBukti = [...buktiGroup.querySelectorAll("a")].find((node) => node.textContent === "Semua");
+  expect(semuaBukti?.getAttribute("href")).not.toContain("bukti_krisis=");
+  expect(semuaBukti?.getAttribute("href")).toContain("topik=");
+  expect(screen.getByRole("link", { name: "Reputasi" }).getAttribute("aria-current")).toBe("true");
+});
+
+it("marks Bukti aturan chip active and Semua clears bukti_krisis only", () => {
+  const mentions = [
+    mentionWithTopic("neg-a", "negative", "reputasi"),
+    mentionWithTopic("neg-b", "negative", "reputasi"),
+    mentionWithTopic("extra", "negative", "reputasi"),
+  ];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="30"
+      source=""
+      sentiment="negative"
+      topik="Reputasi"
+      query=""
+      buktiKrisis
+      crisisEvidenceIds={["neg-a", "neg-b"]}
+    />,
+  );
+  expect(screen.getByText("2 sebutan termasuk")).toBeTruthy();
+  const buktiGroup = screen.getByRole("group", { name: "Bukti aturan" });
+  const semua = [...buktiGroup.querySelectorAll("a")].find((node) => node.textContent === "Semua");
+  expect(semua?.getAttribute("href")).not.toContain("bukti_krisis=");
+  expect(semua?.getAttribute("href")).toContain("topik=");
+  expect(semua?.getAttribute("href")).toContain("rentang=30");
+  expect(semua?.getAttribute("href")).not.toContain("sumber=");
+  expect(semua?.getAttribute("href")).toContain("sentimen=negative");
+  const buktiChipHref = screen.getByRole("link", { name: "Bukti aturan" }).getAttribute("href") ?? "";
+  expect(buktiChipHref).not.toContain("bukti_krisis=1");
+});
+
+it("widens list when bukti_krisis is off while keeping topik", () => {
+  const mentions = [
+    mentionWithTopic("neg-a", "negative", "reputasi"),
+    mentionWithTopic("neg-b", "negative", "reputasi"),
+    mentionWithTopic("extra", "negative", "reputasi"),
+  ];
+  render(
+    <MentionsScreen
+      workspace={{ ...workspace(true), mentions, topicLabels }}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      topik="Reputasi"
+      crisisEvidenceIds={["neg-a", "neg-b"]}
+    />,
+  );
+  expect(screen.getByText("3 sebutan termasuk")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Bukti aturan" }).getAttribute("aria-current")).not.toBe("true");
 });
 
 it("combines crisis-evidence filter with cocok_teks and sentiment", () => {
@@ -999,6 +1061,12 @@ it("intersects status_isu with bukti_krisis evidence ids", () => {
   );
   expect(screen.getByText("2 sebutan termasuk")).toBeTruthy();
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  expect(screen.getByRole("link", { name: "Bukti aturan" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByRole("link", { name: "Waspada" }).getAttribute("aria-current")).toBe("true");
+  const buktiGroup = screen.getByRole("group", { name: "Bukti aturan" });
+  const semua = [...buktiGroup.querySelectorAll("a")].find((node) => node.textContent === "Semua");
+  expect(semua?.getAttribute("href")).toContain("status_isu=waspada");
+  expect(semua?.getAttribute("href")).not.toContain("bukti_krisis=");
 });
 
 it("shows honest empty copy when status_isu=waspada matches no rows", () => {
