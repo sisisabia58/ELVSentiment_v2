@@ -590,6 +590,15 @@ function FilterBar(props: {
           />
         </div>
       ) : null}
+      {props.mode === "sebutan" && props.kataKunci ? (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Kata kunci">
+          <FilterChip
+            href={href({ kata_kunci: undefined, halaman: undefined })}
+            current
+            label={props.kataKunci}
+          />
+        </div>
+      ) : null}
       {props.mode === "sebutan" && props.topicLabels.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Topik">
           <FilterChip href={href({ topik: undefined, halaman: undefined })} current={!props.topik} label="Semua topik" />
