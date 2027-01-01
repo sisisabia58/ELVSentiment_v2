@@ -1175,7 +1175,7 @@ it("filters entitas=merek to brand-attributed included rows and marks Merek acti
 });
 
 it("marks Pesaing active when entitas and kata_kunci arrive from Banding-style deep links", () => {
-  const mentions = [brandMention("brand")];
+  const mentions = [brandMention("brand"), competitorOnlyMention("rival")];
   render(
     <MentionsScreen
       workspace={{ ...workspaceWithCompetitor(true), mentions, topicLabels }}
@@ -1192,6 +1192,95 @@ it("marks Pesaing active when entitas and kata_kunci arrive from Banding-style d
   );
   expect(screen.getByRole("link", { name: "Pesaing" }).getAttribute("aria-current")).toBe("true");
   expect(screen.getByRole("link", { name: "Reputasi" }).getAttribute("aria-current")).toBe("true");
+  const kataKunciGroup = screen.getByRole("group", { name: "Kata kunci" });
+  const keywordChip = [...kataKunciGroup.querySelectorAll("a")].find((node) => node.textContent === "rival");
+  expect(keywordChip?.getAttribute("aria-current")).toBe("true");
+});
+
+it("clears kata_kunci chip href while keeping entitas and topik", () => {
+  const mentions = [
+    brandMention("brand"),
+    competitorOnlyMention("rival-a"),
+    {
+      ...competitorOnlyMention("rival-b"),
+      id: "rival-b",
+      matchedVariants: ["otherrival"],
+    },
+  ];
+  const ws = {
+    ...workspaceWithCompetitor(true),
+    keywords: ["kedai", "rival", "otherrival"],
+    keywordRoles: { kedai: "brand", rival: "competitor", otherrival: "competitor" },
+    mentions,
+    topicLabels,
+  };
+  render(
+    <MentionsScreen
+      workspace={ws}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="30"
+      source=""
+      query=""
+      topik="Reputasi"
+      entitas="pesaing"
+      kataKunci="rival"
+    />,
+  );
+  expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
+  const keywordChip = screen.getByRole("link", { name: "rival" });
+  const clearHref = keywordChip.getAttribute("href") ?? "";
+  expect(clearHref).not.toContain("kata_kunci=");
+  expect(clearHref).toContain("entitas=pesaing");
+  expect(clearHref).toContain("topik=Reputasi");
+  expect(clearHref).toContain("rentang=30");
+});
+
+it("widens list when kata_kunci chip clears keyword-only filter under entitas=pesaing", () => {
+  const mentions = [
+    competitorOnlyMention("rival-a"),
+    {
+      ...competitorOnlyMention("rival-b"),
+      id: "rival-b",
+      matchedVariants: ["otherrival"],
+    },
+  ];
+  const ws = {
+    ...workspaceWithCompetitor(true),
+    keywords: ["kedai", "rival", "otherrival"],
+    keywordRoles: { kedai: "brand", rival: "competitor", otherrival: "competitor" },
+    mentions,
+    topicLabels,
+  };
+  const { unmount } = render(
+    <MentionsScreen
+      workspace={ws}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      entitas="pesaing"
+      kataKunci="rival"
+    />,
+  );
+  expect(screen.getByText("1 sebutan termasuk")).toBeTruthy();
+  unmount();
+  render(
+    <MentionsScreen
+      workspace={ws}
+      now="2026-11-07T12:00:00.000Z"
+      mode="sebutan"
+      page={1}
+      range="7"
+      source=""
+      query=""
+      entitas="pesaing"
+    />,
+  );
+  expect(screen.getByText("2 sebutan termasuk")).toBeTruthy();
 });
 
 it("composes entitas with status_isu without dropping rentang or unrelated params", () => {
