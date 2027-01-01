@@ -7,7 +7,7 @@ import { lensDashboardCopy } from "@/monitor/policy";
 import { collectionSentence, type CollectionOutcome } from "@/projects/dashboard-status";
 import type { DashboardModel } from "@/monitor/dashboard";
 import { formatNumber, formatWib } from "@/monitor/format";
-import { projectHref } from "@/monitor/links";
+import { projectHref, type PantauWindow } from "@/monitor/links";
 import { SOURCE_NAME, type SourceId } from "@/monitor/onboarding-draft";
 import type { PresentedMention } from "@/monitor/present";
 import { SENTIMENT_LABEL } from "@/monitor/present";
@@ -68,6 +68,7 @@ export function DashboardScreen(props: {
   crisisRows?: TopicCrisisView[];
   comparisonEnabled?: boolean;
   topicLabelsEmpty?: boolean;
+  pantauWindow?: PantauWindow;
 }) {
   const copy = lensDashboardCopy(props.lens ?? "customer_voice");
   const stale =
@@ -103,6 +104,7 @@ export function DashboardScreen(props: {
       aiEnabled={props.cariAiEnabled ?? false}
       admin={props.isAdmin ?? false}
       comparisonEnabled={props.comparisonEnabled ?? false}
+      pantauWindow={props.pantauWindow}
     >
       <div className="mx-auto w-full max-w-[1320px] px-4 pb-28 pt-5 lg:px-8 lg:pt-8">
         <PageHeader

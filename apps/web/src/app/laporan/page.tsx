@@ -7,12 +7,14 @@ import { lensDashboardCopy } from "@/monitor/policy";
 import { buildReportExportData } from "@/report/report-export-data";
 import { parseRangeKey } from "@/monitor/range";
 import { pantauGoogleNewsSourceFilterVisible } from "@/monitor/load";
+import { pantauWindowFromQuery } from "@/monitor/links";
 import { requireWorkspace } from "@/monitor/session-page";
 
 type Filters = { proyek?: string; rentang?: string; sumber?: string };
 
 async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
   const filters = await searchParams;
+  const pantauWindow = pantauWindowFromQuery(filters);
   const { customerId, now, workspace } = await requireWorkspace(filters.proyek);
   const showGoogleNewsSourceFilter = pantauGoogleNewsSourceFilterVisible(workspace.sources);
   if (!workspace.project) {
@@ -25,6 +27,7 @@ async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
         crisisTopicsEmptyCopy={lensDashboardCopy(workspace.lens).topicsEmpty}
         showGoogleNewsSourceFilter={showGoogleNewsSourceFilter}
         logout={<LogoutForm />}
+        pantauWindow={pantauWindow}
       />
     );
   }
@@ -43,6 +46,7 @@ async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
       crisisTopicsEmptyCopy={lensDashboardCopy(workspace.lens).topicsEmpty}
       showGoogleNewsSourceFilter={showGoogleNewsSourceFilter}
       logout={<LogoutForm />}
+      pantauWindow={pantauWindow}
     />
   );
 }

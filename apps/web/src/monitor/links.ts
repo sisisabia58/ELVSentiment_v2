@@ -7,3 +7,41 @@ export function projectHref(path: string, projectId: string | null | undefined, 
   const query = search.toString();
   return query.length > 0 ? `${path}?${query}` : path;
 }
+
+/** Pantau routes that share the dashboard analysis window (`rentang`, `sumber`). */
+export const PANTAU_NAV_WINDOW_PATHS = new Set(["/dasbor", "/sebutan", "/banding", "/laporan"]);
+
+export type PantauWindow = {
+  rentang?: string;
+  sumber?: string;
+};
+
+/** Read shared window params from the current URL query (only explicit values). */
+export function pantauWindowFromQuery(query: {
+  rentang?: string;
+  sumber?: string;
+  source?: string;
+}): PantauWindow | undefined {
+  const rentang = query.rentang?.trim() || undefined;
+  const sumber = (query.sumber ?? query.source)?.trim() || undefined;
+  if (!rentang && !sumber) return undefined;
+  return {
+    ...(rentang ? { rentang } : {}),
+    ...(sumber ? { sumber } : {}),
+  };
+}
+
+function pantauNavParams(window?: PantauWindow): Record<string, string | undefined> | undefined {
+  if (!window) return undefined;
+  const params: Record<string, string | undefined> = {};
+  if (window.rentang) params.rentang = window.rentang;
+  if (window.sumber) params.sumber = window.sumber;
+  return Object.keys(params).length > 0 ? params : undefined;
+}
+
+export function pantauNavHref(path: string, projectId: string | null | undefined, window?: PantauWindow): string {
+  if (!PANTAU_NAV_WINDOW_PATHS.has(path)) {
+    return projectHref(path, projectId);
+  }
+  return projectHref(path, projectId, pantauNavParams(window));
+}

@@ -4,6 +4,7 @@ import { withClient } from "@/db/pg";
 import { buildTopicCrisisViews } from "@/monitor/crisis-load";
 import { crisisEvidenceMentionIds, parseCrisisEvidenceFilter } from "@/monitor/crisis-evidence-filter";
 import { parseStatusIsuFilter } from "@/monitor/crisis-status-filter";
+import { pantauWindowFromQuery } from "@/monitor/links";
 import { requireWorkspace } from "@/monitor/session-page";
 import { parsePantauSourceFilter } from "@/monitor/source-filter";
 import { parseAdaFrasaPemicuFilter, parseFrasaDrilldownFilter } from "@/monitor/negative-trigger-phrases";
@@ -29,6 +30,7 @@ type Filters = {
 
 async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
   const filters = await searchParams;
+  const pantauWindow = pantauWindowFromQuery(filters);
   const { customerId, now, workspace } = await requireWorkspace(filters.proyek);
   const buktiKrisis = parseCrisisEvidenceFilter(filters.bukti_krisis);
   const sourceKey = parsePantauSourceFilter(filters.sumber);
@@ -76,6 +78,7 @@ async function Body({ searchParams }: { searchParams: Promise<Filters> }) {
       frasa={parseFrasaDrilldownFilter(filters.frasa)}
       statusIsu={parseStatusIsuFilter(filters.status_isu)}
       crisisViews={crisisViews}
+      pantauWindow={pantauWindow}
     />
   );
 }

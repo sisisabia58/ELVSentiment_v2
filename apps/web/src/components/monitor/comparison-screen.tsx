@@ -7,6 +7,7 @@ import { EmptyState, PageHeader, Panel } from "./bits";
 import { RangeSourceLinks } from "./range-source-links";
 import { EntityTrendChart } from "./comparison-charts";
 import { Frame } from "./shell";
+import type { PantauWindow } from "@/monitor/links";
 import type { Workspace } from "@/monitor/load";
 
 export function ComparisonScreen(props: {
@@ -16,12 +17,13 @@ export function ComparisonScreen(props: {
   source: string;
   brandName: string;
   logout?: React.ReactNode;
+  pantauWindow?: PantauWindow;
 }) {
   const projectId = props.workspace.project?.id ?? null;
   const copy = lensDashboardCopy(props.workspace.lens);
 
   return (
-    <Frame active="/banding" workspace={props.workspace} logout={props.logout}>
+    <Frame active="/banding" workspace={props.workspace} logout={props.logout} pantauWindow={props.pantauWindow}>
       <PageHeader
         title="Banding pesaing"
         subtitle="Bandingkan tren harian dan pangsa sebutan terkumpul antara merek Anda dan kata kunci pesaing di Pengaturan."

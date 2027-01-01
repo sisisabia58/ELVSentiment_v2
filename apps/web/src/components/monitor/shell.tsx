@@ -23,7 +23,7 @@ import { lensUiEnabled } from "@/monitor/lens-ui";
 import { LensAccessibilityBar } from "./accessibility-bar";
 import { cn } from "cn";
 import { isOpenUncertain, type PresentedManualRoute } from "@/monitor/present";
-import { projectHref } from "@/monitor/links";
+import { pantauNavHref, projectHref, type PantauWindow } from "@/monitor/links";
 import { Wordmark } from "./bits";
 
 const NAV = [
@@ -53,6 +53,7 @@ export function WorkspaceShell(props: {
   admin?: boolean;
   logout?: ReactNode;
   accessibilityBar?: ReactNode;
+  pantauWindow?: PantauWindow;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -186,7 +187,7 @@ export function WorkspaceShell(props: {
             <div key={item.href}>
               {section}
               <Link
-                href={projectHref(item.href, props.projectId)}
+                href={pantauNavHref(item.href, props.projectId, props.pantauWindow)}
                 aria-current={active ? "page" : undefined}
                 onNavigate={closeDrawer}
                 className={cn(
@@ -316,6 +317,7 @@ export function Frame(props: {
     isAdmin?: boolean;
   };
   logout?: ReactNode;
+  pantauWindow?: PantauWindow;
   children: ReactNode;
 }) {
   const attention = props.workspace.mentions.filter((mention) => mention.attentionUnread).length;
@@ -336,6 +338,7 @@ export function Frame(props: {
       comparisonEnabled={props.workspace.comparisonEnabled ?? false}
       admin={props.workspace.isAdmin ?? false}
       logout={props.logout}
+      pantauWindow={props.pantauWindow}
     >
       <div className="mx-auto w-full min-w-0 max-w-[1320px] px-4 pb-20 pt-6 md:px-6 lg:px-8 lg:pt-8">{props.children}</div>
     </WorkspaceShell>

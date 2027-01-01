@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { ReportExportDataV1 } from "@/report/report-export-data";
 import { formatNumber } from "@/monitor/format";
-import { projectHref } from "@/monitor/links";
+import { projectHref, type PantauWindow } from "@/monitor/links";
 import type { Workspace } from "@/monitor/load";
 import { pantauNarrativeUiEnabled } from "@/monitor/pantau-narrative/feature";
 import { crisisPreviewCardBody, CRISIS_SECTION_TITLE } from "@/report/crisis-presentation";
@@ -60,6 +60,7 @@ export function ReportScreen(props: {
   crisisTopicsEmptyCopy: string;
   showGoogleNewsSourceFilter: boolean;
   logout?: React.ReactNode;
+  pantauWindow?: PantauWindow;
 }) {
   const projectId = props.workspace.project?.id ?? null;
   const [downloading, setDownloading] = useState(false);
@@ -95,7 +96,7 @@ export function ReportScreen(props: {
   }
 
   return (
-    <Frame active="/laporan" workspace={props.workspace} logout={props.logout}>
+    <Frame active="/laporan" workspace={props.workspace} logout={props.logout} pantauWindow={props.pantauWindow}>
       <PageHeader
         title="Laporan"
         subtitle="Ekspor PDF vector dari angka yang sama dengan Ringkasan Pantau. Narasi Gemini dapat ditinjau sebelum dibagikan."
