@@ -282,6 +282,25 @@ export function presentMention(
   }
 
   if (row.scoringStatus === "pending" || row.scoringStatus === "scoring") {
+    if (row.correction) {
+      const display = displayOf(failedScoring(), row.correction);
+      const needsAttention =
+        display.bucket === "included" &&
+        row.correction.relevance === "relevant" &&
+        row.correction.sentiment === "negative";
+      return withTriggerPhrases(row, {
+        ...base,
+        bucket: display.bucket,
+        sentiment: display.sentiment,
+        relevance: display.relevance,
+        topics: display.topics,
+        originalSentiment: null,
+        originalRelevance: null,
+        uncertainFields: [],
+        needsAttention,
+        attentionUnread: needsAttention && row.readAt === null,
+      }, null);
+    }
     return withTriggerPhrases(row, {
       ...base,
       bucket: "pending",

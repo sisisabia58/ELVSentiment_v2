@@ -29,6 +29,30 @@ it("keeps the manual queue and original date while a worker completes its judgme
       attentionUnread: false, sentiment: "mixed", triage: judgment });
 });
 
+it("applies owner tinjau to bucket while Jev scoring is still pending", () => {
+  const correction = { action: "confirm", relevance: "relevant", sentiment: "neutral", topics: ["harga"] } as const;
+  const reviewed = present({
+    triage: undefined,
+    scoringStatus: "pending",
+    associationStatuses: ["no_literal_match"],
+    correction,
+  });
+  expect(reviewed).toMatchObject({
+    bucket: "included",
+    textMatch: "literal_match",
+    relevance: "relevant",
+    sentiment: "neutral",
+    scoringStatus: "pending",
+  });
+  const excluded = present({
+    triage: undefined,
+    scoringStatus: "scoring",
+    associationStatuses: ["literal_match"],
+    correction: { action: "correct", relevance: "irrelevant", sentiment: null, topics: [] },
+  });
+  expect(excluded).toMatchObject({ bucket: "excluded", textMatch: "no_literal_match", scoringStatus: "scoring" });
+});
+
 it("counts manual ambiguity even after a relevant correction, and honors an irrelevant correction", () => {
   const manualRoute = { destination: "ambiguous", routedAt } as const;
   const correction = { action: "correct", relevance: "relevant", sentiment: "neutral", topics: [] } as const;
