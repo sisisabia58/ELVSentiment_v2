@@ -557,6 +557,20 @@ function FilterBar(props: {
           />
         </div>
       ) : null}
+      {props.mode === "sebutan" ? (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Bukti aturan">
+          <FilterChip
+            href={href({ bukti_krisis: undefined, halaman: undefined })}
+            current={!props.buktiKrisis}
+            label="Semua"
+          />
+          <FilterChip
+            href={href({ bukti_krisis: props.buktiKrisis ? undefined : "1", halaman: undefined })}
+            current={props.buktiKrisis}
+            label="Bukti aturan"
+          />
+        </div>
+      ) : null}
       {props.mode === "sebutan" && props.hasCompetitor ? (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Entitas">
           <FilterChip
